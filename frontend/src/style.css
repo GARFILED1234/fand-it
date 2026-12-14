@@ -1,0 +1,53 @@
+* { box-sizing:border-box }
+body { margin:0; background:#f6f8f7; color:#183d37; font:15px/1.6 "Microsoft YaHei",sans-serif }
+.wrap { width:min(1120px,92%); margin:auto }
+header { background:white; border-bottom:1px solid #dfe8e5 }
+nav,.brand,.mail,.btn,.row,.toolbar,.search,.tile { display:flex; align-items:center; gap:10px }
+nav { height:78px }
+a { color:#126356; text-decoration:none }
+a:hover { color:#00866a }
+.brand { font-size:23px; font-weight:800; margin-right:auto }
+.brand small { color:#327b71; font-size:17px }
+button,select,input,textarea { font:inherit; background:white; color:inherit; border:1px solid #d6e3de; padding:9px 13px; border-radius:10px; min-width:0 }
+button,select { cursor:pointer }
+button:disabled { opacity:.5; cursor:default }
+.btn,.active,.btn:hover { background:#116959; border:0; color:white; justify-content:center; padding:10px 18px; border-radius:10px }
+button:hover:not(:disabled),.btn:hover { filter:brightness(.93) }
+.banner,.panel { margin:32px auto; border-radius:22px; padding:36px 44px }
+.banner { background:repeating-radial-gradient(circle at 88% 110%,transparent 0 28px,#b7ddcf 29px 30px,transparent 31px 55px) right / 42% 100% no-repeat,linear-gradient(110deg,#dbf2e7,#def0ed); overflow:hidden }
+.eyebrow { font-size:13px; letter-spacing:2px; font-weight:bold; color:#267868 }
+h1 { font-size:clamp(30px,4vw,42px); margin:6px 0 20px }
+.search { background:white; padding:6px 6px 6px 16px; max-width:580px; border-radius:14px }
+.search input { border:0; flex:1; padding:6px 0 }
+.toolbar { margin:22px 0 }
+.toolbar select { margin-left:auto }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr)); gap:18px }
+.tile,.panel { border:1px solid #e0e9e5; background:white; overflow-wrap:anywhere }
+.tile { border-radius:18px; padding:17px; gap:18px; color:inherit; transition:.2s }
+.tile:hover { transform:translateY(-3px); border-color:#6bafa1; box-shadow:0 6px 18px #143c3210 }
+.art { width:94px; height:112px; flex:none; display:grid; place-items:center; background:#eeeeff; color:#69629d; border-radius:12px }
+.cat1 { background:#e6effe; color:#48679b }
+.cat2 { background:#e2f4ee; color:#227864 }
+.cat3 { background:#fff2d8; color:#935814 }
+.cat4 { background:#efebf9; color:#7865ab }
+.LOST { color:#b4501a }
+.FOUND { color:#087367 }
+small,footer { font-size:13px; color:#60726d }
+footer { padding:36px 0 }
+h3 { margin:8px 0 }
+.stack,label { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+label { gap:5px }
+.panel { max-width:700px }
+.panel h2,.panel p { margin:0 }
+textarea { resize:vertical; min-height:80px }
+.note { background:#eff7f4; padding:14px; border-radius:10px }
+[role=alert] { color:#9d3210 }
+@media(max-width:620px) {
+  nav,.toolbar { gap:5px }
+  .brand small,.mail svg { display:none }
+  .brand { gap:4px; font-size:18px }
+  .banner,.panel { padding:20px; margin:18px auto }
+  nav select,nav .btn,.toolbar>* { font-size:13px; padding:8px 6px }
+  .wrap { width:94% }
+  .art { width:76px; height:96px }
+}

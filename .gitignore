@@ -1,0 +1,17 @@
+node_modules/
+dist/
+target/
+.idea/
+*.iml
+.vscode/
+*.log
+.env
+.env.*
+!.env.example
+uploads/
+*.local.yml
+.DS_Store
+Thumbs.db
+test-results/
+playwright-report/
+FandIt-*-source.zip
