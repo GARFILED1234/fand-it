@@ -1,5 +1,7 @@
 package cn.fandit;
 
+import cn.fandit.auth.Sessions;
+import cn.fandit.user.CurrentUser.Profile;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -17,6 +19,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class FlowTest {
     @Autowired MockMvc mvc;
 
+    @Autowired Sessions sessions;
+    private final java.util.Map<Integer,String> tokens = new java.util.HashMap<>();
+
+    private String token(int id) {
+        return tokens.computeIfAbsent(id, key -> "Bearer " + sessions.start(
+                new Profile(key, null, "fixture", "USER")).token());
+    }
+
     @Test void matchAndSearch() throws Exception {
         mvc.perform(get("/api/items").param("q","耳机")).andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/items/1/matches")).andExpect(jsonPath("$[0].score").value(100))
@@ -31,20 +41,20 @@ class FlowTest {
                 """;
         mvc.perform(post("/api/items").contentType("application/json").content(body))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/items").header("X-Demo-User","1").contentType("application/json")
+        mvc.perform(post("/api/items").header("Authorization",token(1)).contentType("application/json")
                 .content("{}")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/items").header("X-Demo-User","3").contentType("application/json")
+        mvc.perform(post("/api/items").header("Authorization",token(3)).contentType("application/json")
                 .content(body)).andExpect(status().isCreated()).andExpect(jsonPath("$.ownerId").value(3))
                 .andExpect(jsonPath("$.title").value("钢笔"));
     }
 
     private ResultActions change(int user, String action, long claim) throws Exception {
-        return mvc.perform(post("/api/items/2/claim").header("X-Demo-User",user).contentType("application/json")
+        return mvc.perform(post("/api/items/2/claim").header("Authorization",token(user)).contentType("application/json")
                 .content("{\"action\":\"" + action + "\",\"proof\":\"海星\",\"claimId\":" + claim + "}"));
     }
 
     private long current() throws Exception {
-        String body = mvc.perform(get("/api/items/2/claim").header("X-Demo-User",2))
+        String body = mvc.perform(get("/api/items/2/claim").header("Authorization",token(2)))
                 .andExpect(jsonPath("$.proof").value("海星")).andReturn().getResponse().getContentAsString();
         return new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get("id").asLong();
     }
@@ -53,13 +63,13 @@ class FlowTest {
         change(2,"APPLY",0).andExpect(status().isForbidden());
         change(1,"APPLY",0).andExpect(status().isOk());
         change(3,"APPLY",0).andExpect(status().isConflict());
-        mvc.perform(get("/api/items/2/claim").header("X-Demo-User",3)).andExpect(content().string(""));
+        mvc.perform(get("/api/items/2/claim").header("Authorization",token(3))).andExpect(content().string(""));
         long id = current();
         change(1,"APPROVE",id).andExpect(status().isForbidden());
         change(2,"RETURN",id).andExpect(status().isConflict());
         change(2,"APPROVE",id).andExpect(jsonPath("$.status").value("APPROVED"));
         change(2,"RETURN",id).andExpect(jsonPath("$.status").value("RETURNED"));
-        mvc.perform(get("/api/messages").header("X-Demo-User",1)).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/messages").header("Authorization",token(1))).andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/items/1/matches")).andExpect(jsonPath("$.length()").value(0));
     }
 

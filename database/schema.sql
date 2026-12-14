@@ -1,11 +1,19 @@
 -- FandIt v0.1. Run once in an EMPTY development schema, UTF-8, InnoDB on MySQL.
 CREATE TABLE app_user (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(32) UNIQUE,
   nickname VARCHAR(40) NOT NULL,
   password_hash VARCHAR(255),
   role_code VARCHAR(16) NOT NULL DEFAULT 'USER',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE auth_session (
+  token_id CHAR(36) PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  expires_at BIGINT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES app_user(id)
+);
+CREATE INDEX idx_auth_expiry ON auth_session(expires_at);
 CREATE TABLE category (id INT PRIMARY KEY, name VARCHAR(32) UNIQUE NOT NULL);
 CREATE TABLE location (id INT PRIMARY KEY, name VARCHAR(48) UNIQUE NOT NULL);
 

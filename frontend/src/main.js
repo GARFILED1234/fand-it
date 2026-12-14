@@ -6,6 +6,7 @@ import './style.css'
 
 const router = createRouter({
   history: createWebHistory(),
+  strict: true, sensitive: true,
   scrollBehavior: () => ({ top: 0 }),
   routes: [
     { path: '/', component: Board },

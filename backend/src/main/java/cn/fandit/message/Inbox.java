@@ -1,6 +1,6 @@
 package cn.fandit.message;
 
-import cn.fandit.user.DemoIdentity;
+import cn.fandit.user.CurrentUser;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -8,9 +8,9 @@ import java.util.List;
 @RestController
 public class Inbox {
     private final JdbcTemplate db;
-    private final DemoIdentity actor;
+    private final CurrentUser actor;
 
-    public Inbox(JdbcTemplate db, DemoIdentity actor) {
+    public Inbox(JdbcTemplate db, CurrentUser actor) {
         this.db = db;
         this.actor = actor;
     }

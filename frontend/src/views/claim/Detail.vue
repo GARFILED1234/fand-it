@@ -1,16 +1,16 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, actor } from '../../api'
+import { api, actor, authOpen } from '../../api'
 import { names, locations, categories, states, actions } from '../../catalog'
 const path = '/items/'+useRoute().params.id
 const item = ref(), claim = ref(), matches = ref([]), proof = ref(''), error = ref(''), busy = ref(false)
-const allowed = computed(() => item.value ? actions(item.value,actor.value,claim.value) : [])
+const allowed = computed(() => actor.value && item.value ? actions(item.value,actor.value,claim.value) : [])
 const labels = {APPLY:'提交认领申请',APPROVE:'通过',REJECT:'驳回',RETURN:'确认已线下归还'}
 async function load() {
   error.value = ''
   try {
-    const data = await Promise.all([api.get(path),api.get(path+'/matches'),api.get(path+'/claim')])
+    const data = await Promise.all([api.get(path),api.get(path+'/matches'),actor.value ? api.get(path+'/claim') : null])
     ;[item.value,matches.value,claim.value] = data
   } catch(e) { error.value = e.message }
 }
@@ -30,11 +30,12 @@ onMounted(load)
     <RouterLink to="/">← 信息广场</RouterLink>
     <p v-if="error" role="alert">{{error}} <button @click="load">刷新</button></p>
     <template v-if="item">
-      <div><strong :class="item.kind">{{item.kind==='FOUND'?'招领':'寻物'}} · {{states[item.status]}}</strong>　{{names[item.ownerId]}} 发布</div>
+      <div><strong :class="item.kind">{{item.kind==='FOUND'?'招领':'寻物'}} · {{states[item.status]}}</strong>　{{names[item.ownerId] || '用户 #'+item.ownerId}} 发布</div>
       <h2>{{item.title}}</h2>
       <small>{{categories[item.categoryId]}}　/　{{item.color}}　/　{{locations[item.locationId]}}　/　{{item.eventDate}}</small>
       <p>{{item.description}}</p>
-      <p class="note" v-if="claim">申请人 {{names[claim.applicantId]}} · 特征证明　{{claim.proof}}</p>
+      <p class="note" v-if="claim">申请人 {{names[claim.applicantId] || '用户 #'+claim.applicantId}} · 特征证明　{{claim.proof}}</p>
+      <button v-if="!actor && item.kind==='FOUND' && item.status==='OPEN'" class="btn" @click="authOpen=true">登录后认领</button>
       <label v-if="allowed.includes('APPLY')">认领证明<textarea v-model.trim="proof" maxlength="300" placeholder="请用虚构特征说明物品归属"></textarea></label>
       <div v-if="allowed.length" class="row">
         <button v-for="key in allowed" :key="key" :class="{btn:key!=='REJECT'}"

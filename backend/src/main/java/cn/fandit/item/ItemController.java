@@ -18,7 +18,7 @@ public class ItemController {
 
     @GetMapping("/health")
     public Map<String,String> health() {
-        return Map.of("status","UP","identity","demo","matcher","rules");
+        return Map.of("status","UP","identity","jwt","matcher","rules");
     }
 
     @GetMapping("/items")
