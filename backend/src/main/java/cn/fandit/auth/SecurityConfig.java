@@ -78,7 +78,8 @@ class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/items",
-                                "/api/items/{id:[0-9]+}", "/api/items/{id:[0-9]+}/matches").permitAll()
+                                "/api/items/{id:[0-9]+}", "/api/items/{id:[0-9]+}/matches",
+                                "/api/items/{id:[0-9]+}/image").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(c -> c.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))

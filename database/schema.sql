@@ -36,10 +36,14 @@ CREATE TABLE item (
 CREATE INDEX idx_item_candidates ON item(kind, status, category_id, event_date);
 CREATE TABLE item_image (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  item_id BIGINT NOT NULL,
-  storage_key VARCHAR(255) NOT NULL,
+  item_id BIGINT UNIQUE,
+  uploader_id BIGINT NOT NULL,
+  storage_key CHAR(36) NOT NULL UNIQUE,
+  uploaded_at BIGINT NOT NULL,
+  FOREIGN KEY (uploader_id) REFERENCES app_user(id),
   FOREIGN KEY (item_id) REFERENCES item(id)
 );
+CREATE INDEX idx_image_expiry ON item_image(item_id, uploaded_at);
 CREATE TABLE claim (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   item_id BIGINT NOT NULL,

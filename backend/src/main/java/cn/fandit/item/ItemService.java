@@ -1,5 +1,6 @@
 package cn.fandit.item;
 
+import cn.fandit.file.ImageService;
 import cn.fandit.user.CurrentUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,7 +12,10 @@ public class ItemService {
     private final ItemMapper items;
     private final CurrentUser actor;
 
-    public ItemService(ItemMapper items, CurrentUser actor) {
+    private final ImageService images;
+
+    public ItemService(ItemMapper items, CurrentUser actor, ImageService images) {
+        this.images = images;
         this.items = items;
         this.actor = actor;
     }
@@ -25,6 +29,8 @@ public class ItemService {
     @Transactional
     public Item create(ItemDraft draft) {
         items.insert(actor.id(), draft);
-        return get(items.insertedId());
+        long id = items.insertedId();
+        if (draft.imageId() != null) images.attach(draft.imageId(), id);
+        return get(id);
     }
 }

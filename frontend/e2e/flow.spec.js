@@ -60,3 +60,51 @@ test('窄屏发布与检索', async ({page}) => {
   await expect(page.locator('.tile')).toHaveCount(1)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
+
+test('上传失败保留文字、替换与移除、发布后游客可看照片', async ({page}) => {
+  await page.setViewportSize({width:375,height:760})
+  await page.goto('/publish')
+  await signIn(page,'photo_user')
+  const title = page.getByLabel('物品标题')
+  await title.fill('有照片的水杯')
+  const picker = page.getByLabel('选择物品图片')
+  const preview = page.getByRole('img',{name:'物品图片预览'})
+  await picker.setInputFiles({name:'broken.png', mimeType:'image/png',buffer:Buffer.from('invalid')})
+  await expect(page.getByRole('alert')).toContainText('无图发布')
+  await expect(title).toHaveValue('有照片的水杯')
+
+  async function select(format) {
+    const data = await page.evaluate(type => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 96
+      canvas.height = 64
+      canvas.getContext('2d').fillRect(12,12,32,32)
+      return canvas.toDataURL('image/'+type).split(',')[1]
+    },format)
+    const uploaded = page.waitForResponse(r => r.url().endsWith('/files/upload'))
+    await picker.setInputFiles({name:'photo.'+format,mimeType:'image/'+format,buffer:Buffer.from(data,'base64')})
+    const response = await uploaded
+    expect(response.status()).toBe(201)
+    await expect(page.getByText('替换图片')).toBeEnabled()
+    await expect(preview).toHaveJSProperty('naturalWidth',96)
+    return (await response.json()).id
+  }
+  const first = await select('webp')
+  const deleted = page.waitForResponse(r => r.request().method()==='DELETE' && r.url().endsWith(first))
+  await select('jpeg')
+  expect((await deleted).status()).toBe(204)
+  await page.getByRole('button',{name:'移除'}).click()
+  await expect(preview).toHaveCount(0)
+  await select('png')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await page.getByLabel('颜色').fill('白色')
+  await page.getByLabel('公开描述').fill('有杯盖')
+  await page.getByRole('button',{name:'发布并查看匹配'}).click()
+  const image = page.getByRole('img',{name:'有照片的水杯'})
+  await expect(image).toHaveJSProperty('naturalWidth',96)
+  const detail = page.url()
+  await page.getByRole('button',{name:'退出'}).click()
+  await expect(page.locator('.tile img[alt="有照片的水杯"]')).toHaveJSProperty('naturalWidth',96)
+  await page.goto(detail)
+  await expect(image).toHaveJSProperty('naturalWidth',96)
+})

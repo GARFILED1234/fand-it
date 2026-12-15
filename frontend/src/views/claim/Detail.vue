@@ -33,6 +33,8 @@ onMounted(load)
       <div><strong :class="item.kind">{{item.kind==='FOUND'?'招领':'寻物'}} · {{states[item.status]}}</strong>　{{names[item.ownerId] || '用户 #'+item.ownerId}} 发布</div>
       <h2>{{item.title}}</h2>
       <small>{{categories[item.categoryId]}}　/　{{item.color}}　/　{{locations[item.locationId]}}　/　{{item.eventDate}}</small>
+      <img v-if="item.hasImage" class="photo" :src="'/api'+path+'/image'" :alt="item.title"
+        @error="item.hasImage=false">
       <p>{{item.description}}</p>
       <p class="note" v-if="claim">申请人 {{names[claim.applicantId] || '用户 #'+claim.applicantId}} · 特征证明　{{claim.proof}}</p>
       <button v-if="!actor && item.kind==='FOUND' && item.status==='OPEN'" class="btn" @click="authOpen=true">登录后认领</button>
@@ -52,3 +54,6 @@ onMounted(load)
     </template>
   </section>
 </template>
+<style scoped>
+.photo { width:100%; max-height:440px; object-fit:contain; background:#f6f8f7; border-radius:12px }
+</style>

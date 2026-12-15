@@ -45,7 +45,9 @@ onMounted(search)
   <section v-else class="grid">
     <RouterLink v-for="item in list" :key="item.id" class="tile" :to="'/items/'+item.id">
       <div class="art" :class="'cat'+item.categoryId">
-        <component :is="item.title.includes('伞') ? Umbrella : icons[item.categoryId]" :size="50" :stroke-width="1.45"/>
+        <img v-if="item.hasImage" :src="'/api/items/'+item.id+'/image'" :alt="item.title" loading="lazy"
+          @error="item.hasImage=false">
+        <component v-else :is="item.title.includes('伞') ? Umbrella : icons[item.categoryId]" :size="50" :stroke-width="1.45"/>
       </div>
       <div class="info">
         <strong :class="item.kind">{{item.kind==='LOST'?'寻物':'招领'}}</strong>
@@ -56,3 +58,6 @@ onMounted(search)
     </RouterLink>
   </section>
 </template>
+<style scoped>
+.art img { width:100%; height:100%; object-fit:cover; border-radius:inherit }
+</style>

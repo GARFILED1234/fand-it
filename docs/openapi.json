@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "FandIt 本地认证 API",
-    "version": "0.2.0-auth"
+    "title": "FandIt 认证与图片 API",
+    "version": "0.2.0-images"
   },
   "servers": [
     {
@@ -495,6 +495,163 @@
           }
         ]
       }
+    },
+    "/files/upload": {
+      "post": {
+        "summary": "上传本人草稿图片，JPG/PNG/WebP，限 5 MB",
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "业务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "in": "path"
+        }
+      ],
+      "get": {
+        "summary": "读取本人的图片",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "业务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "删除本人未绑定图片",
+        "responses": {
+          "204": {
+            "description": "成功"
+          },
+          "default": {
+            "description": "业务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/items/{id}/image": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      ],
+      "get": {
+        "summary": "按物品编号读取已发布图片",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "业务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -553,6 +710,12 @@
           "eventDate": {
             "type": "string",
             "format": "date"
+          },
+          "imageId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "本人未绑定且未过期的图片 ID，纯文字帖省略"
           }
         }
       },
@@ -568,7 +731,8 @@
           "eventDate",
           "id",
           "ownerId",
-          "status"
+          "status",
+          "hasImage"
         ],
         "properties": {
           "kind": {
@@ -623,6 +787,10 @@
               "APPROVED",
               "RETURNED"
             ]
+          },
+          "hasImage": {
+            "type": "boolean",
+            "description": "为真时使用 GET /items/{id}/image 获取公开图片"
           }
         }
       },
@@ -839,6 +1007,23 @@
           },
           "user": {
             "$ref": "#/components/schemas/Profile"
+          }
+        }
+      },
+      "Upload": {
+        "type": "object",
+        "required": [
+          "id",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }
