@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { ref } from 'vue'
-export const actor = ref(Number(sessionStorage.getItem('demo-id')) || 1)
+import { names } from './catalog'
+const previous = Number(sessionStorage.getItem('demo-id'))
+export const actor = ref(names[previous] ? previous : 1)
 export const api = axios.create({ baseURL: '/api', timeout: 8000 })
 api.interceptors.request.use(config => {
   config.headers['X-Demo-User'] = actor.value

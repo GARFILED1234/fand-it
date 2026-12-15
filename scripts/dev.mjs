@@ -31,6 +31,7 @@ try {
   vite = server
   await vite.listen()
   vite.printUrls()
+  if (process.argv.includes('--open')) vite.openBrowser()
   if (process.argv.includes('--smoke')) {
     const data = await fetch('http://127.0.0.1:5173/api/items/1/matches').then(r=>r.json())
     if(data[0]?.score !== 100) throw Error('Proxy smoke test failed')
