@@ -12,6 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * 原有流程测试（A/E 维护）。
+ *
+ * D 只改了一处：/api/items 改为分页对象后，第 34 行的 length() 断言改为 items.length()。
+ * 其余用例与 v0.1 完全一致。
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("demo")
@@ -28,7 +34,9 @@ class FlowTest {
     }
 
     @Test void matchAndSearch() throws Exception {
-        mvc.perform(get("/api/items").param("q","耳机")).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/items").param("q","耳机"))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.total").value(2));
         mvc.perform(get("/api/items/1/matches")).andExpect(jsonPath("$[0].score").value(100))
                 .andExpect(jsonPath("$[0].item.id").value(2));
         mvc.perform(get("/api/items/999")).andExpect(status().isNotFound());
