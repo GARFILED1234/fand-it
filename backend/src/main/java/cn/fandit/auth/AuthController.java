@@ -9,6 +9,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -39,7 +40,7 @@ public class AuthController {
         @Override public String toString() { return "Credentials[redacted]"; }
     }
 
-    private record Account(Profile profile, String hash) {}
+    private record Account(Profile profile, String hash, boolean enabled) {}
 
     @PostMapping("/auth/register")
     @ResponseStatus(CREATED)
@@ -56,17 +57,20 @@ public class AuthController {
     }
 
     @PostMapping("/auth/login")
+    @Transactional
     public Sessions.Login login(@Valid @RequestBody Credentials input) {
         Account found = account(input.loginName());
         if (!passwords.matches(input.password(), found == null ? dummy : found.hash()) || found == null)
             throw new ResponseStatusException(UNAUTHORIZED, "用户名或密码错误");
+        if (!found.enabled()) throw new ResponseStatusException(FORBIDDEN, "账号已禁用，请联系管理员");
         return sessions.start(found.profile());
     }
 
     private Account account(String name) {
-        return db.query("SELECT id,username,nickname,role_code,password_hash FROM app_user WHERE username=?",
+        // Serialize session creation with password resets and administrative status changes.
+        return db.query("SELECT id,username,nickname,role_code,password_hash,enabled FROM app_user WHERE username=? FOR UPDATE",
                 (r,n) -> new Account(new Profile(r.getLong(1),r.getString(2),r.getString(3),r.getString(4)),
-                        r.getString(5)), name).stream().findFirst().orElse(null);
+                        r.getString(5), r.getBoolean(6)), name).stream().findFirst().orElse(null);
     }
 
     @GetMapping({"/auth/me", "/admin/me"})

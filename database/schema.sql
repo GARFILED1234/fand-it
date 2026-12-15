@@ -5,6 +5,7 @@ CREATE TABLE app_user (
   nickname VARCHAR(40) NOT NULL,
   password_hash VARCHAR(255),
   role_code VARCHAR(16) NOT NULL DEFAULT 'USER',
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE auth_session (
@@ -85,6 +86,8 @@ CREATE TABLE operation_log (
   actor_id BIGINT NOT NULL,
   action_code VARCHAR(40) NOT NULL,
   target_id BIGINT,
+  reason VARCHAR(200),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (actor_id) REFERENCES app_user(id)
 );
+CREATE INDEX idx_operation_target ON operation_log(target_id, id);

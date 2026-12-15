@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { api, login } from '../api'
+import { api, login, loginNotice } from '../api'
 
 const emit = defineEmits(['close', 'success'])
 const register = ref(false), busy = ref(false), error = ref('')
@@ -32,6 +32,7 @@ async function submit() {
       <h2>{{register ? '创建账号' : '登录寻迹'}}</h2>
       <button type="button" :disabled="busy" @click="emit('close')">取消</button>
     </div>
+    <p v-if="loginNotice && !register" class="note" role="status">{{loginNotice}}</p>
     <label>用户名
       <input v-model.trim="username" autocomplete="username" required pattern="[A-Za-z0-9_]{3,32}"
         maxlength="32" title="3 至 32 位字母、数字或下划线" placeholder="3 至 32 位字母、数字或下划线">
