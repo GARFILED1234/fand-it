@@ -60,7 +60,7 @@ onMounted(() => search())
 
 <template>
   <section class="panel stack">
-    <RouterLink to="/account">← 我的账号</RouterLink>
+    <RouterLink to="/account">← 个人中心</RouterLink>
     <h2>用户管理</h2>
     <form class="row filters" @submit.prevent="search()">
       <input type="search" v-model="q" maxlength="40" aria-label="搜索用户" placeholder="用户名或昵称">
