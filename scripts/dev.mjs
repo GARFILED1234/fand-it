@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from '../frontend/node_modules/vite/dist/node/index.js'
 
 process.chdir(fileURLToPath(new URL('../frontend/',import.meta.url)))
-const java = spawn('java',['-jar','../backend/target/fandit-api-0.1.0.jar','--spring.profiles.active=demo','--server.port=8080'],{stdio:'inherit'})
+const base=process.argv.includes('--board')?'../target/board-preview':'..'
+const java = spawn('java',['-jar',base+'/backend/target/fandit-api-0.1.0.jar','--spring.profiles.active=demo','--server.port=8080'],{stdio:'inherit'})
 const exited = once(java,'exit')
 let vite, stopping = false
 async function stop(code) {
@@ -31,6 +32,7 @@ try {
   vite = server
   await vite.listen()
   vite.printUrls()
+  if (process.argv.includes('--open')) vite.openBrowser()
   if (process.argv.includes('--smoke')) {
     const data = await fetch('http://127.0.0.1:5173/api/items/1/matches').then(r=>r.json())
     if(data[0]?.score !== 100) throw Error('Proxy smoke test failed')
