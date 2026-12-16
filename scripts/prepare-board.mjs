@@ -10,7 +10,7 @@ patch('database/schema.sql',"'APPROVED','RETURNED'","'APPROVED','RETURNED','HIDD
 fs.mkdirSync(root+java+'admin',{recursive:true})
 fs.copyFileSync('scripts/BoardAdmin.java',root+java+'admin/BoardAdmin.java')
 for(const f of ['message/Inbox.java','item/MatchAlerts.java'])
-  fs.writeFileSync(root+java+f,fs.readFileSync(java+f,'utf8').replaceAll('DemoIdentity','CurrentUser'))
+  fs.copyFileSync('scripts/board-preview/'+f.split('/').pop(),root+java+f)
 patch(java+'item/ItemMapper.java','WHERE id=#{id}"', 'WHERE id=#{id} AND status!=\'HIDDEN\'"')
 patch(java+'item/ItemMapper.java','WHERE (#{kind}',"WHERE status!='HIDDEN' AND (#{kind}")
 patch(java+'file/ImageService.java','SELECT storage_key FROM item_image WHERE item_id=?',"SELECT storage_key FROM item_image WHERE item_id=? AND EXISTS (SELECT 1 FROM item WHERE item.id=item_image.item_id AND item.status!='HIDDEN')")
