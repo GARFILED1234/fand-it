@@ -3,11 +3,11 @@ import { onBeforeUnmount, ref } from 'vue'
 import { ImagePlus, X } from 'lucide-vue-next'
 import { api,demo } from '../api'
 import { categories } from '../catalog'
+
 const emit=defineEmits(['suggest','busy'])
 const remote=ref(''),uploading=ref(false),reading=ref(false),advice=ref(null),drag=ref(false)
-const aiEndpoint=import.meta.env.VITE_AI_PATH
-const mock=!aiEndpoint || demo.value
 const disabled=defineProps({locked:Boolean})
+const mock=demo.value
 function discard(id){if(id) api.delete('/files/'+id).catch(()=>{})}
 function attached(){remote.value=''}
 defineExpose({attached,imageId:remote})
@@ -83,6 +83,7 @@ async function choose(e){
 }
 async function recognize(){
   if(reading.value || uploading.value)return
+  if(!mock && !window.confirm('同意将这张图片发送给 DeepSeek 进行识别吗？图片只用于生成可编辑建议。')) return
   const id=version
   reading.value=true
   advice.value=null
@@ -94,8 +95,13 @@ async function recognize(){
       await new Promise(done=>setTimeout(done,550))
       result={title:(suggestion.value||'')+'随身物品',color:suggestion.value,categoryId:5,description:'请补充外观特征和具体位置。'}
     }else{
-      if(!/^\/[a-zA-Z0-9/_-]+$/.test(aiEndpoint)||aiEndpoint.startsWith('//')) throw Error()
-      result=await api.post(aiEndpoint,{imageId:remote.value},{timeout:12000})
+      if(!remote.value) throw Error('请先完成图片上传')
+      const response=await api.post('/ai/suggestions',{
+        imageId:remote.value,
+        consent:true
+      },{timeout:60000})
+      if(!response.available || !response.suggestion) throw Error('识别暂不可用')
+      result=response.suggestion
     }
     if(id!==version)return
     const fields={}

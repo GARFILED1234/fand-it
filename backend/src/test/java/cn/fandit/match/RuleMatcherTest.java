@@ -14,9 +14,8 @@ class RuleMatcherTest {
     private Item item(long id, long owner, String kind, String color,
                       int location, LocalDate date, String status) {
         return new Item(id, owner, kind, "测试物品", 1, location, color,
-                "虚构测试描述", date, status);
+            "虚构测试描述", date, status, false);
     }
-
     @Test
     void sameColorLocationAndDateScoreOneHundred() {
         Item source = item(1, 1, "LOST", " 白色 ", 1,
