@@ -1,8 +1,8 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { MailOpen, ChevronRight } from 'lucide-vue-next'
-import { api, actor } from '../../api'
-import { names } from '../../catalog'
+import { ChevronRight } from 'lucide-vue-next'
+import AsyncState from '../../components/AsyncState.vue'
+import { api, actor, displayName } from '../../api'
 const messages=ref([]), error=ref(''), loading=ref(true)
 async function load(){
   loading.value=true
@@ -17,12 +17,8 @@ onMounted(load)
   <section class="panel stack">
     <RouterLink to="/">← 信息广场</RouterLink>
     <div class="row"><h2>我的消息</h2><button :disabled="loading" @click="load">刷新</button></div>
-    <small>{{names[actor]}} · 最近 50 条认领动态</small>
-    <p v-if="loading" role="status">正在加载消息…</p>
-    <p v-else-if="error" role="alert">{{error}} <button @click="load">重试</button></p>
-    <div v-else-if="!messages.length" class="empty">
-      <MailOpen :size="36"/><h3>暂无认领动态</h3><small>收到申请或审核结果时，会显示在这里。</small>
-    </div>
+    <small>{{displayName(actor)}} · 最近 50 条认领动态</small>
+    <AsyncState v-if="loading || error || !messages.length" :loading="loading" :error="error" empty="暂无认领动态" :count="1" @retry="load"><small>收到申请或审核结果时，会显示在这里。</small></AsyncState>
     <template v-else>
       <RouterLink class="note" v-for="m in messages" :key="m.id" :to="'/items/'+m.itemId">{{m.body}}<ChevronRight :size="17"/></RouterLink>
     </template>

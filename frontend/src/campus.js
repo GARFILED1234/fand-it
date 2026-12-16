@@ -1,5 +1,6 @@
-// Coordinates in the 3264 × 3081 reference view. Keep only the campus proper in the viewport.
-export const crop = { x: 1080, y: 310, size: 1680 }
+import { campusBlocks } from './data/campusBlocks'
+// Coordinates in the 3264 × 3081 reference view. Include the southwest gate.
+export const crop = { x: 1020, y: 270, size: 1750 }
 
 // The API accepts six areas only. Other dining halls are not the first canteen.
 const groups = [
@@ -39,9 +40,33 @@ const groups = [
     ['青园（学者公寓食堂）',2242,570],['北洋门诊部',2345,604],['求实会堂',2394,1249],
     ['北洋广场',2520,1235,123,102],['太雷广场',1583,1292,142,60],['青年湖',1395,1158,115,125],
     ['北门',1660,570],['南门',1617,1694],['东门',2712,1303],['东北门',2476,517],
-    ['东南门',2200,1907],['西北门',1120,794]
+    ['东南门',2200,1907],['西北门',1120,794],['西南门',1069,1462]
   ]]
 ]
-export const buildings = groups.flatMap(([locationId, points]) =>
+const markers = groups.flatMap(([locationId, points]) =>
   points.map(([name,x,y,width=54,height=44]) => ({ name, locationId, x, y, width, height }))
 )
+const normalize = name => name.replace(/（.*食堂）$/,'食堂').replace(/^学生中心$/,'大通学生中心')
+const points = campusBlocks.map(block=>{
+  const marker=markers.find(p=>normalize(p.name)===block.name)
+  const {x,y,w,h}=block.bounds
+  const group=['gym','field','park','pool','courts'].includes(block.id)?'体育场地':
+    block.id==='library'?'图书馆':block.id==='garden'?'功能场地':block.type
+  // Keep existing hand-picked anchors. Derive missing ones from the SVG viewBox.
+  return {
+    x:(1060+4*(x+w/2))*3264/9728, y:(748+4*(y+h/2))*3081/9185,
+    width:Math.min(52,w*1.2),height:Math.min(42,h*1.2),
+    locationId:6, ...marker, id:block.id, group,
+    name:marker?.name || block.name, canonical:block.name
+  }
+})
+points.push(...markers.filter(p=>p.name.endsWith('门')).map(p=>({...p,id:p.name,group:'校门',canonical:p.name})))
+const order=['图书馆','教学楼','食堂','宿舍楼','体育场地','校门','广场','湖泊河道','桥梁','停车场','功能场地']
+export const placeGroups=order.map(group=>({
+  group, points:points.filter(p=>p.group===group).sort((a,b)=>{
+    const number=p=>Number(p.name.match(/\d+/)?.[0]||0)
+    return number(a)-number(b)||a.name.localeCompare(b.name,'zh-CN')
+  })
+}))
+export const buildings=placeGroups.flatMap(g=>g.points)
+export const findPlace=name=>name && buildings.find(p=>p.canonical===normalize(name))

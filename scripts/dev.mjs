@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from '../frontend/node_modules/vite/dist/node/index.js'
 
 process.chdir(fileURLToPath(new URL('../frontend/',import.meta.url)))
-const java = spawn('java',['-jar','../backend/target/fandit-api-0.1.0.jar','--spring.profiles.active=demo','--server.port=8080'],{stdio:'inherit'})
+const base=process.argv.includes('--board')?'../target/board-preview':'..'
+const java = spawn('java',['-jar',base+'/backend/target/fandit-api-0.1.0.jar','--spring.profiles.active=demo','--server.port=8080'],{stdio:'inherit'})
 const exited = once(java,'exit')
 let vite, stopping = false
 async function stop(code) {

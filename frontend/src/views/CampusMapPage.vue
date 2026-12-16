@@ -1,10 +1,12 @@
 <script setup>
+import Dropdown from '../components/Dropdown.vue'
 import { ref, computed, reactive, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api } from '../api'
+import { fetchItems, previewEdit } from '../api'
 import { categories as boardCategories, states } from '../catalog'
 import { Search, Plus, X, MapPinCheck } from 'lucide-vue-next'
 import { createBlocks } from '../data/campusBlocks'
+import { findPlace } from '../campus'
 import { categories as exampleCategories } from '../data/lostItems'
 import CampusMap from '../components/CampusMap.vue'
 import LostFoundList from '../components/LostFoundList.vue'
@@ -36,15 +38,16 @@ async function refresh(){
   loading.value=true
   skipped.value=0
   try {
-    const data=await api.get('/items')
+    const {items}=await fetchItems()
+    const data=items.map(previewEdit)
     const areas=posts.value
     const uniqueArea={1:'library',2:'mei',4:'gym'}
     for(const item of data){
       const tag=item.description.match(/^【([^】]+)】/)
-      const name=tag?.[1].replace(/（.*食堂）$/,'食堂').replace(/^学生中心$/,'大通学生中心')
-      const block=areas.find(b=>tag ? b.name===name : b.id===uniqueArea[item.locationId])
+      const regionId=tag ? findPlace(tag[1])?.id : uniqueArea[item.locationId]
+      const block=areas.find(b=>b.id===regionId)
       if(!block){ skipped.value++; continue }
-      block.items.push({id:item.id,regionId:block.id,region:block.name,name:item.title,
+      block.items.push({id:item.id,hasImage:item.hasImage,regionId:block.id,region:block.name,name:item.title,
         category:boardCategories[item.categoryId],status:states[item.status],
         place:item.description.slice(tag?.[0].length||0),time:item.eventDate,
         kind:item.kind==='LOST'?'寻物':'招领'})
@@ -95,10 +98,7 @@ function publish(item){
     <div class="top">
       <RouterLink to="/" class="brand"><MapPinCheck :size="26"/>寻迹 <small>FandIt</small></RouterLink>
       <span class="divider"></span><span>天津大学 · 北洋园校区</span>
-      <select aria-label="地图数据来源" :value="boardMode?'board':'examples'" @change="$router.replace($event.target.value==='board'?'/map?source=board':'/map')">
-        <option value="board">广场帖子</option>
-        <option value="examples">地图示例 · 仅本页有效</option>
-      </select>
+      <Dropdown label="地图数据来源" :model-value="boardMode?'board':'examples'" @change="$router.replace($event==='board'?'/map?source=board':'/map')" :options="[{id:'board',name:'广场帖子'},{id:'examples',name:'地图示例 · 仅本页有效'}]"/>
       <RouterLink to="/">返回信息广场 ↗</RouterLink>
     </div>
     <div class="title-bar">
@@ -126,7 +126,7 @@ function publish(item){
         <div v-else class="items" ref="list"><LostFoundList :items="visible" :active="active" @choose="locate"/></div>
       </aside>
     </div>
-    <footer>地图来源 · 天津大学，天外天改图　/　{{boardMode?'最近 100 条广场帖子中有 '+skipped+' 条缺少确定点位，请在广场查看':'模拟数据，仅本页有效'}}</footer>
+    <footer>地图来源 · 天津大学，天外天改图　/　{{boardMode?'当前广场记录中有 '+skipped+' 条缺少确定点位，请在广场查看':'模拟数据，仅本页有效'}}</footer>
     <PublishModal ref="modal" :blocks="blocks" @publish="publish"/>
   </div>
 </template>
@@ -135,7 +135,7 @@ function publish(item){
 .top,.title-bar,.filters,.list-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top{padding:17px 0;border-bottom:1px solid #dce7e2;font-size:14px;color:#53756b}
 .brand{margin:0}
-.top select{padding:5px 8px;font-size:13px}
+.top :deep(.dropdown button){padding:5px 8px;font-size:13px}
 .divider{height:17px;background:#cfddd7;width:1px}
 .top a:last-child,.filters small{margin-left:auto}
 .title-bar{margin:25px 0 16px}

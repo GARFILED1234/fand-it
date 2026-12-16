@@ -8,7 +8,7 @@ $dest = Join-Path $root 'FandIt-v0.1-source.zip'
 if (Test-Path -LiteralPath $dest) { throw 'Archive exists. Rename it before creating another.' }
 $items = @('启动寻迹.bat','README.md','.editorconfig','.gitignore','backend/pom.xml','backend/src','database','docs',
     'frontend/package.json','frontend/package-lock.json','frontend/index.html','frontend/vite.config.js',
-    'frontend/playwright.config.js','frontend/MAP.md','frontend/public','frontend/src','frontend/test','frontend/e2e','frontend/tools','scripts')
+    'frontend/playwright.config.js','frontend/MAP.md','frontend/INTEGRATION.md','frontend/public','frontend/src','frontend/test','frontend/e2e','frontend/tools','scripts')
 $archive = [IO.Compression.ZipFile]::Open($dest,[IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($part in $items) {

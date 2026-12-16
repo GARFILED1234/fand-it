@@ -1,4 +1,4 @@
-import contours from './campusContours.json'
+import contours from 'virtual:campus-paths'
 import { seedItems } from './lostItems'
 
 export const palette = {
@@ -55,20 +55,15 @@ function regionType(id) {
 }
 
 export function createBlocks(withExamples=true) {
-  const blocks=contours.map(([id,name,rings])=>{
+  const blocks=contours.map(([id,name,path,x,y,w,h,hit])=>{
     const type=regionType(id)
-    const points=rings.flat()
-    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1])
-    const x=Math.min(...xs), y=Math.min(...ys)
-    const w=Math.max(...xs)-x, h=Math.max(...ys)-y
-    const path=rings.map(r=>'M'+r.join(' L')+' Z').join(' ')
     const desc=seeds.find(s=>s[0]===id)?.[1] || name
     const [badgeX,badgeY]=({hall:[1481,735],dorm1:[1227,247],class31:[1607,580],class58:[1345,161],lake:[827,591]})[id]||[x+w,y]
     const [labelX,labelY]=({lake:[780,674],square:[1615,736],library:[1095,665],hall:[1515,744]})[id]||[x+w/2,y+h/2]
     return {
       id,name,type,desc,path,bounds:{x,y,w,h},badgeX,badgeY,
       color:palette[type],labelX,labelY,
-      hitPath:id==='library' ? 'M'+rings[0].join(' L')+' Z' : path,
+      hitPath:hit || path,
       items:[],
       get lostCount(){return this.items.filter(i=>i.status==='寻找中').length},
       get foundCount(){return this.items.length-this.lostCount}
@@ -88,4 +83,4 @@ export function createBlocks(withExamples=true) {
   })
   return blocks
 }
-export const campusBlocks=createBlocks()
+export const campusBlocks=createBlocks(false)

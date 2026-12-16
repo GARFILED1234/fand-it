@@ -19,7 +19,7 @@ h1 { font-size:clamp(30px,4vw,42px); margin:6px 0 20px }
 .search { background:white; padding:6px 6px 6px 16px; max-width:580px; border-radius:14px }
 .search input { border:0; flex:1; padding:6px 0 }
 .toolbar { margin:22px 0 }
-.toolbar select { margin-left:auto }
+
 .grid { display:grid; gap:18px }
 .tile,.panel { border:1px solid #e0e9e5; background:white; overflow-wrap:anywhere }
 .tile { border-radius:18px; color:inherit; transition:.2s }
@@ -46,7 +46,7 @@ textarea { resize:vertical; min-height:80px }
   .brand small,.mail svg { display:none }
   .brand { gap:4px; font-size:18px }
   .banner,.panel { padding:20px; margin:18px auto }
-  nav select,nav .btn,.toolbar>* { font-size:13px; padding:8px 6px }
+  nav .dropdown button,nav .btn,.toolbar>* { font-size:13px; padding:8px 6px }
   .wrap { width:94% }
   .art { width:76px; height:96px }
 }
@@ -57,7 +57,7 @@ textarea { resize:vertical; min-height:80px }
 .links a {gap:6px;padding:8px 0;color:#51675f;white-space:nowrap;border-bottom:2px solid transparent}
 .links svg {width:17px;height:17px}
 .links .router-link-active,.links a:hover {color:#076452;border-color:#198774}
-nav select {background:#f4f8f6;border-color:transparent}
+nav .dropdown button {background:#f4f8f6;border-color:transparent}
 .explore {gap:4px;font-size:14px;margin-top:14px;width:fit-content}
 .banner {background:url('/campus-hall.svg') no-repeat right bottom / auto 100%,linear-gradient(115deg,#e1f4eb,#d4efe9);padding:30px 42px;margin:26px 0}
 .banner .search {max-width:52%;box-shadow:0 3px 18px #3579660d}
@@ -65,12 +65,12 @@ nav select {background:#f4f8f6;border-color:transparent}
 .toolbar,.summary {justify-content:space-between}
 .toolbar {margin-bottom:12px;flex-wrap:wrap}
 .tabs,.refine {gap:8px}
-.tabs button,.refine select {padding:8px 16px;font-size:14px}
+.tabs button,.refine .dropdown button {padding:8px 16px;font-size:14px}
 .tabs button {border-radius:24px;border:1px solid transparent}
 .tabs button:not(.active) {background:transparent}
 .tabs button:hover {border-color:#92bead}
 .summary {margin-bottom:14px;min-height:25px}
-.summary button {background:none;border:0;color:#126356;padding:0;font-size:14px}
+.summary > button {background:none;border:0;color:#126356;padding:0;font-size:14px}
 .empty {text-align:center;padding:48px;background:white;border-radius:16px}
 .grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile {padding:18px;gap:16px;box-shadow:0 2px 6px #07423403}
@@ -103,7 +103,8 @@ nav select {background:#f4f8f6;border-color:transparent}
   .banner .search {max-width:none}
   .toolbar {gap:12px}
   .refine {width:100%}
-  .refine select {flex:1;padding:8px 4px}
+  .refine .dropdown {flex:1}
+  .refine .dropdown button {padding:8px 5px;font-size:13px;gap:2px}
   .tabs button {padding:7px 14px}
 }
 @media(max-width:720px){

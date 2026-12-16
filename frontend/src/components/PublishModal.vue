@@ -1,4 +1,5 @@
 <script setup>
+import Dropdown from '../components/Dropdown.vue'
 import { reactive, ref } from 'vue'
 import { categories } from '../data/lostItems'
 import { X } from 'lucide-vue-next'
@@ -26,16 +27,16 @@ function submit(){
   <dialog ref="modal" aria-label="发布失物或招领">
     <form @submit.prevent="submit">
       <div class="wide row"><h2>发布失物 / 招领</h2><button type="button" aria-label="关闭" @click="modal.close()"><X :size="17"/></button></div>
-      <label>类型<select v-model="draft.kind"><option>失物</option><option>招领</option></select></label>
-      <label>物品类别<select v-model="draft.category"><option v-for="c in categories" :key="c">{{c}}</option></select></label>
+      <label>类型<Dropdown label="类型" v-model="draft.kind" :options="['失物','招领']"/></label>
+      <label>物品类别<Dropdown label="物品类别" v-model="draft.category" :options="categories"/></label>
       <label class="wide">物品名称<input required maxlength="40" v-model.trim="draft.name" placeholder="例如 白色无线耳机"></label>
-      <label>地图区域<select required v-model="draft.regionId"><option disabled value="">选择区域</option><option v-for="b in blocks" :key="b.id" :value="b.id">{{b.name}}</option></select></label>
+      <label>地图区域<Dropdown label="地图区域" v-model="draft.regionId" placeholder="选择区域" :options="blocks"/></label>
       <label>具体地点<input required maxlength="50" v-model.trim="draft.place" placeholder="如 三层阅览室"></label>
       <label>时间<input required type="datetime-local" :max="latest" v-model="draft.time"></label>
-      <label>状态<select v-model="draft.status"><option>寻找中</option><option>已归还</option></select></label>
+      <label>状态<Dropdown label="状态" v-model="draft.status" :options="['寻找中','已归还']"/></label>
       <label class="wide">联系方式<input required v-model.trim="draft.contact" maxlength="60" placeholder="仅填虚构站内号"></label>
       <small class="wide">地图演示数据仅在当前页面有效。请勿填写真实联系方式。</small>
-      <button class="btn wide" :disabled="!draft.name || !draft.place || !draft.contact">确认发布</button>
+      <button class="btn wide" :disabled="!draft.regionId || !draft.name || !draft.place || !draft.contact">确认发布</button>
     </form>
   </dialog>
 </template>

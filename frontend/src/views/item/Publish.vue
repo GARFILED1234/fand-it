@@ -1,21 +1,43 @@
 <script setup>
+import Dropdown from '../../components/Dropdown.vue'
 import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, actor } from '../../api'
-import { categories, names } from '../../catalog'
-import { buildings } from '../../campus'
-import { campusBlocks } from '../../data/campusBlocks'
+import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import AsyncState from '../../components/AsyncState.vue'
+import { api, actor, demo, displayName, saveEdit, previewEdit } from '../../api'
+import { categories } from '../../catalog'
+import { buildings,findPlace } from '../../campus'
 import CampusPicker from '../../components/CampusPicker.vue'
 import PhotoPreview from '../../components/PhotoPreview.vue'
 
 const router=useRouter(), route=useRoute()
-const key='fandit:draft:'+actor.value
+const editing=route.params.id
+const confirm=ref(),photo=ref(),photoBusy=ref(false),record=ref(),loadError=ref('')
+const key='fandit:draft:'+(demo.value?'demo:':'jwt:')+actor.value
 const today=new Date().toLocaleDateString('sv-SE')
 const blank={kind:'LOST',title:'',categoryId:1,locationId:1,color:'',eventDate:today,description:'',building:''}
 const draft=reactive({...blank})
 const busy=ref(false), error=ref(''), notice=ref(''), photoKey=ref(0)
-const region=campusBlocks.find(b=>b.id===route.query.region)
-try {
+const region=buildings.find(b=>b.id===route.query.region)
+async function load(){
+  loadError.value=''
+  try{
+    const item=await api.get('/items/'+editing)
+    if(item.ownerId!==actor.value || item.status!=='OPEN') throw Error('仅发布人可编辑寻找中的帖子。')
+    record.value=item
+    const source=previewEdit(item)
+    for(const k in blank) draft[k]=source[k]??blank[k]
+    const tag=draft.description.match(/^【([^】]+)】/)
+    const point=findPlace(tag?.[1])
+    if(point){
+      draft.building=point.name
+      draft.locationId=point.locationId
+      draft.description=draft.description.slice(tag[0].length)
+    }
+  }catch(e){loadError.value=e.message}
+}
+if(editing) load()
+else try {
   const saved=JSON.parse(sessionStorage.getItem(key))
   if(saved && typeof saved.description==='string'){
     for(const field of Object.keys(blank)){
@@ -27,19 +49,22 @@ try {
 const prefix=computed(()=>draft.building?'【'+draft.building+'】':'')
 const remaining=computed(()=>300-prefix.value.length)
 watch(draft,()=>{
+  if(editing)return
   try {
     sessionStorage.setItem(key,JSON.stringify(draft))
     notice.value='文字草稿已保存到当前标签页'
   } catch {notice.value='草稿未保存，请勿关闭页面'}
 },{flush:'sync'})
-if(region){
-  const point=buildings.find(p=>p.name.replace(/（.*食堂）$/,'食堂')===region.name)
-  draft.locationId=point?.locationId || (region.type==='教学楼'?3:6)
+if(region && !editing){
+  draft.locationId=region.locationId
   draft.building=region.name
   router.replace('/publish')
 }
-function reset(){
-  if(!window.confirm('清空当前身份的文字草稿和预览图片？')) return
+function suggest(fields){
+  Object.assign(draft,fields)
+}
+async function reset(){
+  if(!await confirm.value.ask('清空当前身份的文字草稿和预览图片？')) return
   Object.assign(draft,blank)
   photoKey.value++
   sessionStorage.removeItem(key)
@@ -48,7 +73,7 @@ function reset(){
 let alive=true
 onBeforeUnmount(()=>{alive=false})
 async function submit() {
-  if(busy.value) return
+  if(busy.value||photoBusy.value) return
   error.value=''
   if(!draft.title || !draft.color || !draft.description){
     error.value='标题、颜色和公开描述不能只填写空格。'
@@ -61,7 +86,16 @@ async function submit() {
   busy.value=true
   try {
     const {kind,title,categoryId,locationId,color,eventDate,description}=draft
-    const item=await api.post('/items',{kind,title,categoryId,locationId,color,eventDate,description:prefix.value+description})
+    const fields={title,categoryId,locationId,color,eventDate,description:prefix.value+description}
+    if(editing){
+      if(!await confirm.value.ask(demo.value?'仅在当前标签页预览修改，后端记录不变。':'保存对这条发布的修改？','保存修改'))return
+      await saveEdit(record.value,fields)
+      if(alive) await router.replace('/items/'+editing)
+      return
+    }
+    const imageId=photo.value?.imageId
+    const item=await api.post('/items',{kind,...fields,...(imageId?{imageId}:{})})
+    photo.value?.attached()
     sessionStorage.removeItem(key)
     if(alive) await router.replace('/items/'+item.id)
   } catch(e) {error.value=e.message}
@@ -69,16 +103,19 @@ async function submit() {
 }
 </script>
 <template>
-  <form class="panel stack" @submit.prevent="submit">
+  <ConfirmDialog ref="confirm"/>
+  <AsyncState v-if="editing && !record" :loading="!loadError" :error="loadError" @retry="load"/>
+  <form v-else class="panel stack" @submit.prevent="submit">
     <RouterLink to="/">← 信息广场</RouterLink>
-    <div><h2>发布一条信息</h2><small>发布人 · {{names[actor]}}　{{notice}}</small></div>
+    <div><h2>{{editing?'编辑发布':'发布一条信息'}}</h2><small>发布人 · {{displayName(actor)}}　{{notice}}</small></div>
     <fieldset class="stack" :disabled="busy">
       <div class="pair">
-        <label>类型<select v-model="draft.kind"><option value="LOST">寻物</option><option value="FOUND">招领</option></select></label>
-        <label>类别<select v-model="draft.categoryId"><option v-for="(v,i) in categories.slice(1)" :key="v" :value="i+1">{{v}}</option></select></label>
+        <label>类型<Dropdown label="类型" :disabled="!!editing" v-model="draft.kind" :options="[{id:'LOST',name:'寻物'},{id:'FOUND',name:'招领'}]"/></label>
+        <label>类别<Dropdown label="类别" v-model="draft.categoryId" :options="categories.slice(1).map((name,i)=>({id:i+1,name}))"/></label>
       </div>
       <label>物品标题<input required v-model.trim="draft.title" maxlength="60" placeholder="如 白色蓝牙耳机"></label>
-      <PhotoPreview :key="photoKey" @suggest="draft.color=$event"/>
+      <PhotoPreview v-if="!editing" ref="photo" :key="photoKey" :locked="busy" @busy="photoBusy=$event" @suggest="suggest"/>
+      <small v-else>编辑时保留原图和发布类型。{{demo?'当前为本地编辑预览，仅本标签页可见。':''}}</small>
       <div class="pair">
         <label>颜色<input required v-model.trim="draft.color" maxlength="20" placeholder="如 白色"></label>
         <label>丢失或拾取日期<input required type="date" v-model="draft.eventDate" :max="today"></label>
@@ -89,8 +126,8 @@ async function submit() {
     </fieldset>
     <p role="alert" v-if="error">{{error}}</p>
     <div class="row">
-      <button type="button" :disabled="busy" @click="reset">清空草稿</button>
-      <button class="btn" :disabled="busy">{{busy?'正在发布…':'发布并查看匹配'}}</button>
+      <RouterLink v-if="editing" :to="'/items/'+editing">取消编辑</RouterLink><button v-else type="button" :disabled="busy" @click="reset">清空草稿</button>
+      <button class="btn" :disabled="busy||photoBusy">{{busy?'正在提交…':editing?(demo?'保存本地预览':'保存修改'):'发布并查看匹配'}}</button>
     </div>
   </form>
 </template>

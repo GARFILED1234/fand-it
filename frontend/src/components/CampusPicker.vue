@@ -2,12 +2,16 @@
 import { computed, ref, nextTick } from 'vue'
 import { MapPinned, Minus, Plus, X } from 'lucide-vue-next'
 import { locations } from '../catalog'
-import { buildings, crop } from '../campus'
-
+import { buildings, crop, findPlace, placeGroups } from '../campus'
+import Dropdown from './Dropdown.vue'
 import { campusBlocks } from '../data/campusBlocks'
+const groups=[{group:'只知道大致区域',points:locations.slice(1).map((name,i)=>({name,id:i+1}))},...placeGroups]
 const locationId = defineModel({ type: Number, required: true })
 const building = defineModel('building',{type:String,default:''})
-const selected = computed(()=>buildings.find(b=>b.name===building.value))
+const selected = computed(()=>findPlace(building.value))
+const keyword=ref('')
+const matches=computed(()=>buildings.filter(p=>
+  (p.name+p.canonical+p.group).toLowerCase().includes(keyword.value.trim().toLowerCase())))
 const dialog = ref(), viewport = ref()
 const focus = ref(null), loaded = ref(false), failed = ref(false)
 const scale = ref(1)
@@ -21,7 +25,15 @@ function position(p) {
 function select(point) {
   building.value = point.name
   locationId.value = point.locationId
-  dialog.value.close()
+  if(dialog.value.open) dialog.value.close()
+}
+function choose(value){
+  const point=buildings.find(p=>p.id===value)
+  if(point) select(point)
+  else {
+    building.value=''
+    locationId.value=Number(value)
+  }
 }
 function center(x, y) {
   const el = viewport.value
@@ -30,7 +42,7 @@ function center(x, y) {
 }
 async function open() {
   focus.value = selected.value
-  dialog.value.querySelector("select").value = ""
+  keyword.value=''
   loaded.value = true
   dialog.value.showModal()
   scale.value = 1
@@ -52,9 +64,7 @@ async function zoom(delta) {
   <div class="picker">
     <label for="item-area">地点</label>
     <div class="row">
-      <select id="item-area" v-model="locationId" @change="building=''">
-        <option v-for="(v,i) in locations.slice(1)" :key="v" :value="i+1">{{v}}</option>
-      </select>
+      <Dropdown input-id="item-area" label="地点" :groups="groups" :model-value="selected?.id || locationId" @change="choose"/>
       <button type="button" class="launch" @click="open"><MapPinned :size="18"/>地图选点</button>
     </div>
     <small v-if="building" role="status">{{building}} · 发布时将地点写入公开描述，归入「{{locations[locationId]}}」</small>
@@ -66,10 +76,11 @@ async function zoom(delta) {
           <button type="button" aria-label="放大" :disabled="scale===3" @click="zoom(1)"><Plus/></button>
           <button type="button" aria-label="关闭" @click="dialog.close()"><X/></button>
         </div>
-        <select aria-label="按建筑名称选点" value="" @change="select(buildings[$event.target.value])">
-          <option value="" disabled>按建筑名称选点</option>
-          <option v-for="(p,i) in buildings" :value="i" :key="p.name">{{p.name}} · {{locations[p.locationId]}}</option>
-        </select>
+        <input type="search" v-model="keyword" placeholder="搜索地点，如 55教、食堂、西南门" aria-label="搜索校园地点">
+        <div v-if="keyword.trim()" class="results">
+          <button v-for="p in matches" :key="p.id" type="button" @click="select(p)">{{p.name}}</button>
+          <small v-if="!matches.length">未找到地点，请换个关键词。</small>
+        </div>
         <p aria-live="polite">{{focus ? focus.name+' → '+locations[focus.locationId] : '点击建筑或标记选点，可放大后滚动查看'}}</p>
         <div ref="viewport" class="viewport">
           <div v-if="failed" class="error">地图加载失败，请使用上方建筑列表。</div>
@@ -93,8 +104,12 @@ async function zoom(delta) {
 </template>
 
 <style scoped>
+.dropdown{flex:1}
 .picker {display:grid;gap:5px}
-select {flex:1;width:100%}
+input {width:100%}
+.results {display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;margin-top:8px}
+.results button {padding:5px 9px;font-size:14px}
+.launch {flex:none}
 .launch,.controls button {display:flex;align-items:center;gap:6px;color:#116959;background:#eff7f4}
 dialog {color-scheme:light;color:#183d37;background:white;width:min(96vw, max(420px, 96dvh - 170px), 890px);max-width:none;max-height:96dvh;padding:16px;border:0;border-radius:18px}
 dialog::backdrop {background:#102a2680}
