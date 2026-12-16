@@ -2,7 +2,7 @@
 import Dropdown from './components/Dropdown.vue'
 import AsyncState from './components/AsyncState.vue'
 import { MapPinCheck, Plus, Mail, Map, UserRound, LayoutGrid } from 'lucide-vue-next'
-import { actor, demo, switchDemo } from './api'
+import { actor, user, demo, switchDemo } from './api'
 import { names } from './catalog'
 </script>
 <template>
@@ -12,8 +12,10 @@ import { names } from './catalog'
       <RouterLink class="brand" to="/"><MapPinCheck :size="30"/>寻迹 <small>FandIt</small></RouterLink>
       <div class="links">
         <RouterLink to="/"><LayoutGrid/>信息广场</RouterLink>
-        <RouterLink to="/map?source=board"><Map/>校园地图</RouterLink>
+        <RouterLink to="/map"><Map/>校园地图</RouterLink>
         <RouterLink to="/mine"><UserRound/>我的发布</RouterLink>
+        <RouterLink to="/claims">我的认领</RouterLink>
+        <RouterLink v-if="user?.role==='ADMIN'" to="/admin">管理后台</RouterLink>
         <RouterLink to="/messages"><Mail/>消息</RouterLink>
       </div>
       <RouterLink v-if="actor" to="/account" class="account" title="个人中心" aria-label="个人中心"><UserRound :size="18"/><span>个人中心</span></RouterLink>
@@ -29,6 +31,8 @@ import { names } from './catalog'
   </template>
 </template>
 <style scoped>
+.links{flex-wrap:wrap;row-gap:0}
+@media(max-width:1120px){.links{column-gap:10px}.links svg{display:none}}
 .account{display:flex;align-items:center;gap:5px;white-space:nowrap}
 @media(max-width:1140px){.account span{display:none}}
 @media(min-width:801px) and (max-width:940px){.links{gap:9px;font-size:13px}.brand small{display:none}nav{gap:6px}}

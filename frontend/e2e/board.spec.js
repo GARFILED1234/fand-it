@@ -48,7 +48,7 @@ test('图片预览、可改取色、草稿按身份隔离',async ({page},info)=>
 test('从地图发布至广场、我的发布和身份过滤',async ({page})=>{
   await page.goto('/map')
   await page.getByRole('button',{name:'郑东图书馆',exact:true}).click()
-  await page.getByText('在此发布到广场').click()
+  await page.getByText('发布到广场').click()
   await expect(page.getByText(/郑东图书馆 · 发布时/)).toBeVisible()
   await page.getByLabel('物品标题').fill('演示文具袋')
   await page.getByLabel('颜色',{exact:true}).fill('绿色')
@@ -56,7 +56,7 @@ test('从地图发布至广场、我的发布和身份过滤',async ({page})=>{
   await page.getByRole('button',{name:'发布并查看匹配'}).click()
   await expect(page.getByText('【郑东图书馆】阅览室窗边')).toBeVisible()
   await page.getByRole('link',{name:'校园地图'}).click()
-  await expect(page.getByLabel('地图数据来源')).toHaveText('广场帖子')
+  await expect(page.getByLabel('地图数据来源')).toHaveCount(0)
   await page.locator('.feed').getByText('演示文具袋').click()
   await expect(page.locator('.locked')).toHaveCount(1)
   await page.getByText('查看详情').click()

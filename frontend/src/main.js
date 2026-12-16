@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { watch } from 'vue'
-import { actor,restore } from './api'
+import { actor,user,restore } from './api'
 import App from './App.vue'
 import Board from './views/item/Board.vue'
 import './style.css'
@@ -19,6 +19,8 @@ const router = createRouter({
     { path: '/mine', meta:{login:true}, component: Board },
     { path: '/publish', meta:{login:true}, component: () => import('./views/item/Publish.vue') },
     { path: '/items/:id', component: () => import('./views/claim/Detail.vue') },
+    { path:'/claims',meta:{login:true},component:()=>import('./views/Claims.vue') },
+    { path:'/admin',meta:{login:true,admin:true},component:()=>import('./views/Admin.vue') },
     { path: '/messages', meta:{login:true}, component: () => import('./views/message/Inbox.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ]
@@ -26,16 +28,16 @@ const router = createRouter({
 const ready=restore()
 const loginRoute=to=>({path:'/login',query:{next:to.fullPath}})
 router.beforeEach(async to=>{
-  if(to.path==='/map' && !to.query.source) return
   await ready
   if(to.meta.login && !actor.value) return loginRoute(to)
+  if(to.meta.admin && user.value?.role!=='ADMIN') return "/"
 })
 watch(actor,id=>{
   const to=router.currentRoute.value
   if(!id && to.meta.login) router.replace(loginRoute(to))
 })
 router.afterEach(to=>{
-  const title={'/login':'登录','/register':'注册','/account':'个人中心','/':'信息广场','/mine':'我的发布','/publish':'发布信息','/map':'校园地图','/messages':'我的消息'}
+  const title={'/admin':'管理后台','/claims':'我的认领','/login':'登录','/register':'注册','/account':'个人中心','/':'信息广场','/mine':'我的发布','/publish':'发布信息','/map':'校园地图','/messages':'我的消息'}
   document.title=(title[to.path] || (to.params.id && to.meta.login?'编辑发布':'物品详情'))+' · 寻迹 FandIt'
 })
 createApp(App).use(router).mount('#app')

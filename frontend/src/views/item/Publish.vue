@@ -46,6 +46,7 @@ else try {
     notice.value='已恢复本次会话的草稿'
   }
 } catch {notice.value='无法读取草稿，仍可正常发布'}
+if(findPlace(draft.building)?.group==='食堂') draft.locationId=2
 const prefix=computed(()=>draft.building?'【'+draft.building+'】':'')
 const remaining=computed(()=>300-prefix.value.length)
 watch(draft,()=>{

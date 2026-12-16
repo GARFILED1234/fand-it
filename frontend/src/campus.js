@@ -2,7 +2,7 @@ import { campusBlocks } from './data/campusBlocks'
 // Coordinates in the 3264 × 3081 reference view. Include the southwest gate.
 export const crop = { x: 1020, y: 270, size: 1750 }
 
-// The API accepts six areas only. Other dining halls are not the first canteen.
+// All dining halls share locationId 2.
 const groups = [
   [1, [['郑东图书馆',1825,1180,100,132]]],
   [2, [['梅园（学生一食堂）',1946,805,62,38]]],
@@ -56,7 +56,7 @@ const points = campusBlocks.map(block=>{
   return {
     x:(1060+4*(x+w/2))*3264/9728, y:(748+4*(y+h/2))*3081/9185,
     width:Math.min(52,w*1.2),height:Math.min(42,h*1.2),
-    locationId:6, ...marker, id:block.id, group,
+    ...marker, locationId:group==='食堂'?2:(marker?.locationId??6), id:block.id, group,
     name:marker?.name || block.name, canonical:block.name
   }
 })

@@ -120,3 +120,10 @@ nav .dropdown button {background:#f4f8f6;border-color:transparent}
 @media(prefers-reduced-motion:reduce){
   * {transition-duration:0s!important;scroll-behavior:auto!important}
 }
+
+.feedbar,.feedrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feedrow{justify-content:space-between;padding:16px 0;border-bottom:1px solid #dfebe6}
+.feedrow>div{flex:1;min-width:140px}
+.feedrow small{line-height:2}
+.feedrow a:hover,a.feedrow:hover{color:#00755e}
+.feedbar .dropdown{width:150px}

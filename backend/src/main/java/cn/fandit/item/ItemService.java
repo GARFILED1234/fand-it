@@ -8,10 +8,12 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @Service
 public class ItemService {
+    private final MatchAlerts alerts;
     private final ItemMapper items;
     private final DemoIdentity actor;
 
-    public ItemService(ItemMapper items, DemoIdentity actor) {
+    public ItemService(ItemMapper items, DemoIdentity actor, MatchAlerts alerts) {
+        this.alerts=alerts;
         this.items = items;
         this.actor = actor;
     }
@@ -25,6 +27,8 @@ public class ItemService {
     @Transactional
     public Item create(ItemDraft draft) {
         items.insert(actor.id(), draft);
-        return get(items.insertedId());
+        Item created=get(items.insertedId());
+        alerts.notifyOwners(created);
+        return created;
     }
 }

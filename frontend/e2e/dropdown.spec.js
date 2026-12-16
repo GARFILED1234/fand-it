@@ -36,9 +36,5 @@ for(const width of [360,1280]){
     await check(['演示身份','分类','区域','状态','排序','每页条数'])
     await page.goto('/publish')
     await check(['类型','类别','地点'])
-    await page.goto('/map')
-    await check(['地图数据来源'])
-    await page.getByText('发布失物/招领').click()
-    await check(['类型','物品类别','地图区域','状态'])
   })
 }

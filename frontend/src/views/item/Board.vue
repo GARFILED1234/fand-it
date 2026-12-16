@@ -77,7 +77,7 @@ watch(()=>route.query, query=>{
       <Search :size="20"/><input type="search" v-model="q" placeholder="搜索物品名称或描述" aria-label="关键词" maxlength="100" @search="search()">
       <button class="btn">搜索</button>
     </form>
-    <RouterLink v-if="!mine" class="explore" to="/map?source=board">按建筑查看校园地图 <ArrowUpRight :size="16"/></RouterLink>
+    <RouterLink v-if="!mine" class="explore" to="/map">按建筑查看校园地图 <ArrowUpRight :size="16"/></RouterLink>
     <small v-else>仅本人可编辑寻找中的帖子，进入认领流程后将锁定。</small>
   </section>
   <div class="toolbar">

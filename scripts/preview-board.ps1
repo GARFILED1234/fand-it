@@ -14,6 +14,8 @@ function Export-BoardSnapshot([string]$commit,[string[]]$paths){
 Export-BoardSnapshot 'fec22a9e443aed284d01799023d40e6075a8a9f6' @('backend','database')
 Export-BoardSnapshot 'ec44ff58569186e8da3a047c17db7ef48c9d61b7' @("$java/item")
 Export-BoardSnapshot '929af3a8a2b2624fe52df0a2cc056172f98b76d6' @("$java/common/AuditLog.java")
+node scripts/prepare-board.mjs
+if($LASTEXITCODE){throw 'Preview preparation failed'}
 mvn.cmd -ntp -f "$dest/backend/pom.xml" -DskipTests package
 if($LASTEXITCODE){throw 'Preview build failed'}
 if($BuildOnly){return}
@@ -23,5 +25,6 @@ if(!(Test-Path frontend/node_modules/vite/bin/vite.js)){
 }
 if([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
     Where-Object { $_.Port -in 5173,8080 }){throw 'Stop the previous local server on ports 5173 and 8080 first.'}
+if(!$env:FANDIT_PREVIEW_PASSWORD){$env:FANDIT_PREVIEW_PASSWORD=[guid]::NewGuid().ToString('N'); Write-Host "board_admin / $env:FANDIT_PREVIEW_PASSWORD"}
 if($OpenBrowser){node scripts/dev.mjs --board --open}
 else{node scripts/dev.mjs --board}

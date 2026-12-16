@@ -1,9 +1,9 @@
 <script setup>
 import ExamplePhoto from './ExamplePhoto.vue'
-import { IdCard, Headphones, KeyRound, Umbrella, BookOpen, MapPin, Package } from 'lucide-vue-next'
+import { Shirt, Headphones, Umbrella, BookOpen, MapPin, Package } from 'lucide-vue-next'
 defineProps({items:Array,active:[String,Number]})
 defineEmits(['choose'])
-const icons={证件:IdCard,电子设备:Headphones,钥匙:KeyRound,雨伞:Umbrella,书籍:BookOpen}
+const icons={数码产品:Headphones,生活用品:Umbrella,书籍文具:BookOpen,衣物配饰:Shirt}
 </script>
 <template>
   <div class="feed">
@@ -16,7 +16,6 @@ const icons={证件:IdCard,电子设备:Headphones,钥匙:KeyRound,雨伞:Umbrel
         <span><strong>{{i.name}}</strong> <em :class="{back:i.status==='已归还'}">{{i.status}}</em></span>
         <small><MapPin :size="12"/> {{i.region}} · {{i.place}}</small>
         <small>{{i.kind}} · {{i.category}} · {{i.time.replace('T',' ')}}</small>
-        <small v-if="active===i.id && i.contact">联系 · {{i.contact}}</small>
       </span>
     </button>
   </div>
