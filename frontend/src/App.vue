@@ -14,7 +14,7 @@ import { names } from './catalog'
         <RouterLink to="/"><LayoutGrid/>信息广场</RouterLink>
         <RouterLink to="/map"><Map/>校园地图</RouterLink>
         <RouterLink to="/mine"><UserRound/>我的发布</RouterLink>
-        <RouterLink v-if="boardPreview" to="/claims">我的认领</RouterLink>
+        <RouterLink v-if="actor" to="/claims">我的认领</RouterLink>
         <RouterLink v-if="user?.role==='ADMIN'" to="/admin">管理后台</RouterLink>
         <RouterLink to="/messages"><Mail/>消息</RouterLink>
       </div>
