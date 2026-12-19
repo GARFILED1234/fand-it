@@ -43,15 +43,17 @@ async function submit(){
   </div>
   <input v-if="tab==='users'" v-model="query" maxlength="40" placeholder="搜索用户名或昵称" aria-label="搜索用户" @input="page=1">
   <Dropdown v-if="tab==='posts'" label="帖子状态" v-model="filter" :options="['全部帖子','可下架','已下架']"/>
-  <AsyncState v-if="loading || error" :error="error" :loading="loading" @retry="load"/>
+  <AsyncState v-if="loading || (error && tab!=='stats')" :error="error" :loading="loading" @retry="load"/>
   <template v-else-if="tab==='stats'">
-    <div class="metrics"><div v-for="(label,key) in counts" :key="key">{{label}}<strong>{{data[key]}}</strong></div></div>
+    <div class="metrics"><div v-for="(label,key) in counts" :key="key">{{label}}<strong>{{data[key] ?? 0}}</strong></div></div>
+    <p v-if="error" role="alert">暂时无法读取统计数据，当前显示为 0。<button @click="load">重试</button></p>
     <small>发布量含下架帖子。已归还仅计完成交付的招领帖，每帖计一次。</small>
   </template>
   <template v-else-if="tab==='users'">
     <div class="feedrow" v-for="u in data.users" :key="u.id">
       <div>{{u.nickname}} · {{u.username}}<br><small>#{{u.id}} · {{u.role==='ADMIN'?'管理员':'普通用户'}} · {{u.enabled?'正常':'已停用'}}</small></div>
       <button v-if="u.role!=='ADMIN'" @click="ask(u)">{{u.enabled?'停用':'启用'}}</button>
+      <RouterLink to="/admin/users">详情与记录 ›</RouterLink>
     </div>
     <div class="feedbar"><button :disabled="page<=1" @click="page--">上一页</button>第 {{page}} 页 · 共 {{data.total}} 人<button :disabled="page*data.size>=data.total" @click="page++">下一页</button></div>
   </template>
@@ -64,7 +66,7 @@ async function submit(){
     </div>
   </template>
   <template v-else>
-    <small>最近 100 条成功操作</small>
+    <small>最近 100 条成功操作，含用户与帖子处理。</small>
     <p v-if="!data.length">暂无处理记录</p>
     <div v-for="(log,i) in data" :key="i" class="feedrow"><div>{{actions[log.action]}} #{{log.target}} · {{log.reason}}<br><small>操作人 #{{log.actor}} · {{log.time.slice(0,19)}}</small></div></div>
   </template>
