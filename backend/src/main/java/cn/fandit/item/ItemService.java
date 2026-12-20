@@ -49,20 +49,21 @@ public class ItemService {
 
     @Transactional
     public Item edit(long id, ItemEdit edit) {
-        Item item = get(id);
+        Item item = items.lockVisible(id);
+        if (item == null) throw new ResponseStatusException(NOT_FOUND, "物品不存在");
         if (item.ownerId() != actor.id())
             throw new ResponseStatusException(FORBIDDEN, "只能修改自己发布的信息");
         if (!"OPEN".equals(item.status()))
             throw new ResponseStatusException(CONFLICT, "已有认领流程或已归还，不能修改");
 
-        String title = edit.title() == null ? item.title() : edit.title().trim();
-        String color = edit.color() == null ? item.color() : edit.color().trim();
-        String description = edit.description() == null ? item.description() : edit.description().trim();
+        String title = edit.title() == null ? item.title() : edit.title().strip();
+        String color = edit.color() == null ? item.color() : edit.color().strip();
+        String description = edit.description() == null ? item.description() : edit.description().strip();
         int categoryId = edit.categoryId() == null ? item.categoryId() : edit.categoryId();
         int locationId = edit.locationId() == null ? item.locationId() : edit.locationId();
         LocalDate eventDate = edit.eventDate() == null ? item.eventDate() : edit.eventDate();
 
-        if (title.isEmpty() || color.isEmpty() || description.isEmpty())
+        if (title.isBlank() || color.isBlank() || description.isBlank())
             throw new ResponseStatusException(BAD_REQUEST, "标题、颜色和描述不能为空");
 
         int changed = items.updateOwn(id, actor.id(), title, categoryId, locationId, color, description, eventDate);

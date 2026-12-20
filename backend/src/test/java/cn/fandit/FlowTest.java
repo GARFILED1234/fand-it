@@ -12,18 +12,13 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * 原有流程测试（A/E 维护）。
- *
- * D 只改了一处：/api/items 改为分页对象后，第 34 行的 length() 断言改为 items.length()。
- * 其余用例与 v0.1 完全一致。
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("demo")
 @Transactional
 class FlowTest {
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
 
     @Autowired Sessions sessions;
     private final java.util.Map<Integer,String> tokens = new java.util.HashMap<>();
@@ -87,5 +82,75 @@ class FlowTest {
         change(2,"REJECT",id).andExpect(jsonPath("$.status").value("OPEN"));
         change(3,"APPLY",0).andExpect(status().isOk());
         change(2,"APPROVE",id).andExpect(status().isConflict());
+    }
+
+    @Test void pageBoundsAndOwnerOnlyEdit() throws Exception {
+        mvc.perform(get("/api/items?page=2147483647&size=2147483647"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.size").value(50));
+        mvc.perform(get("/api/items?page=-2&size=0&q=耳机"))
+                .andExpect(jsonPath("$.page").value(1)).andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.pages").value(2));
+        String body = "{\"title\":\" 新标题 \"}";
+        mvc.perform(patch("/api/items/2").contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(patch("/api/items/2").header("Authorization",token(1)).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        for (String invalid : new String[]{"{}", "{\"title\":\"　\"}", "{\"title\":\"标题\",\"ownerId\":1}",
+                "{\"status\":\"OPEN\"}", "{\"categoryId\":6}", "{\"eventDate\":\"2999-01-01\"}"}) {
+            mvc.perform(patch("/api/items/2").header("Authorization",token(2)).contentType("application/json").content(invalid))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(patch("/api/items/2").header("Authorization",token(2)).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("新标题"))
+                .andExpect(jsonPath("$.kind").value("FOUND")).andExpect(jsonPath("$.ownerId").value(2));
+        change(1,"APPLY",0).andExpect(status().isOk());
+        mvc.perform(patch("/api/items/2").header("Authorization",token(2)).contentType("application/json").content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test void claimHistoryAndPendingAreScopedAndRedacted() throws Exception {
+        change(1,"APPLY",0).andExpect(status().isOk());
+        long id = current();
+        String path = "/api/my/claims", pending = path + "?pending=true";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(pending).header("Authorization",token(2))).andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].proof").doesNotExist());
+        mvc.perform(get(pending).header("Authorization",token(3))).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(path).header("Authorization",token(2))).andExpect(jsonPath("$").isEmpty());
+        change(2,"REJECT",id).andExpect(status().isOk());
+        mvc.perform(get(pending).header("Authorization",token(2))).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(path).header("Authorization",token(1))).andExpect(jsonPath("$[0].status").value("REJECTED"))
+                .andExpect(jsonPath("$[0].proof").doesNotExist());
+    }
+
+    private ResultActions moderate(int user, boolean hidden, String reason) throws Exception {
+        return mvc.perform(put("/api/admin/posts/2").header("Authorization",token(user)).contentType("application/json")
+                .content("{\"hidden\":"+hidden+",\"reason\":\""+reason+"\"}"));
+    }
+
+    @Test void moderationExcludesHiddenItemsAndAuditsChanges() throws Exception {
+        db.update("UPDATE app_user SET role_code='ADMIN' WHERE id=3");
+        moderate(1,true,"违规").andExpect(status().isForbidden());
+        moderate(3,true," ").andExpect(status().isBadRequest());
+        moderate(3,true,"违规").andExpect(status().isNoContent());
+        moderate(3,true,"重复").andExpect(status().isConflict());
+        mvc.perform(get("/api/items/2")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/items?q=耳机")).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/items/1/matches")).andExpect(jsonPath("$").isEmpty());
+        change(1,"APPLY",0).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/stats").header("Authorization",token(3))).andExpect(jsonPath("$.hidden").value(1));
+        moderate(3,false,"复核").andExpect(status().isNoContent());
+        mvc.perform(get("/api/items/2")).andExpect(jsonPath("$.status").value("OPEN"));
+        mvc.perform(get("/api/admin/moderation").header("Authorization",token(3)))
+                .andExpect(jsonPath("$[0].action").value("ITEM_RESTORE"))
+                .andExpect(jsonPath("$[1].reason").value("违规"));
+        change(1,"APPLY",0).andExpect(status().isOk());
+        moderate(3,true,"违规").andExpect(status().isConflict());
+        change(2,"REJECT",current()).andExpect(status().isOk());
+        moderate(3,true,"复查").andExpect(status().isNoContent());
+        mvc.perform(get("/api/my/claims").header("Authorization",token(1)))
+                .andExpect(jsonPath("$[0].title").doesNotExist())
+                .andExpect(jsonPath("$[0].status").value("REJECTED"));
     }
 }

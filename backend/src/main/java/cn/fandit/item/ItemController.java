@@ -33,6 +33,7 @@ public class ItemController {
     }
 
     @GetMapping("/items")
+    @org.springframework.transaction.annotation.Transactional(readOnly=true)
     public ItemPage list(@RequestParam(defaultValue = "") String kind,
                          @RequestParam(defaultValue = "0") int category,
                          @RequestParam(defaultValue = "") String q,
@@ -42,7 +43,7 @@ public class ItemController {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), 50);
         String keyword = q.trim();
-        List<Item> rows = items.page(kind, category, keyword, safeSize, (safePage - 1) * safeSize);
+        List<Item> rows = items.page(kind, category, keyword, safeSize, (long) (safePage - 1) * safeSize);
         int total = items.count(kind, category, keyword);
         return ItemPage.of(rows, safePage, safeSize, total);
     }

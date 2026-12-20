@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 /**
  * 操作审计（D3）。
  *
- * operation_log 表在 v0.1 已建好但无人写入；D 在状态变更和编辑时补上记录，
+ * 在状态变更和编辑时记录操作，
  * 供管理端排查「谁在什么时候改了哪条帖子/哪次审核」。
  * 只记录动作编号和目标 ID，不记录证明原文，避免隐私泄露。
  */

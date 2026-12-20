@@ -167,4 +167,15 @@ class ImageTest {
         });
         assertFalse(Files.exists(store.path(aborted)));
     }
+
+    @org.springframework.transaction.annotation.Transactional
+    @Test void hiddenImageCannotBeFetchedByOldPublicUrl() throws Exception {
+        String owner = token(1);
+        var response = publish(owner,upload(owner)).andExpect(status().isCreated()).andReturn().getResponse();
+        long id = json.readTree(response.getContentAsByteArray()).get("id").asLong();
+        String path = "/api/items/"+id+"/image";
+        mvc.perform(get(path)).andExpect(status().isOk());
+        db.update("UPDATE item SET status='HIDDEN' WHERE id=?",id);
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+    }
 }

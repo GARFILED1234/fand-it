@@ -18,4 +18,15 @@ public record ItemEdit(
         @Min(1) @Max(6) Integer locationId,
         @Size(min = 1, max = 20) String color,
         @Size(min = 1, max = 300) String description,
-        @PastOrPresent LocalDate eventDate) {}
+        @PastOrPresent LocalDate eventDate) {
+    @com.fasterxml.jackson.annotation.JsonAnySetter
+    public void rejectExtra(String key, Object value) {
+        throw new IllegalArgumentException("不支持修改该字段");
+    }
+
+    @jakarta.validation.constraints.AssertTrue
+    public boolean isNonEmpty() {
+        return title != null || color != null || description != null ||
+                categoryId != null || locationId != null || eventDate != null;
+    }
+}

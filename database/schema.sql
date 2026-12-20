@@ -28,12 +28,13 @@ CREATE TABLE item (
   color VARCHAR(20) NOT NULL,
   description VARCHAR(300) NOT NULL,
   event_date DATE NOT NULL,
-  status VARCHAR(16) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','PENDING','APPROVED','RETURNED')),
+  status VARCHAR(16) NOT NULL DEFAULT 'OPEN' CONSTRAINT chk_item_status CHECK (status IN ('OPEN','PENDING','APPROVED','RETURNED','HIDDEN')),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (owner_id) REFERENCES app_user(id),
   FOREIGN KEY (category_id) REFERENCES category(id),
   FOREIGN KEY (location_id) REFERENCES location(id)
 );
+CREATE INDEX idx_item_list ON item(kind, category_id, id);
 CREATE INDEX idx_item_candidates ON item(kind, status, category_id, event_date);
 CREATE TABLE item_image (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -55,6 +56,7 @@ CREATE TABLE claim (
   FOREIGN KEY (item_id) REFERENCES item(id),
   FOREIGN KEY (applicant_id) REFERENCES app_user(id)
 );
+CREATE INDEX idx_claim_applicant ON claim(applicant_id, id);
 CREATE INDEX idx_claim_history ON claim(item_id, id);
 CREATE TABLE ai_feature (
   item_id BIGINT PRIMARY KEY,

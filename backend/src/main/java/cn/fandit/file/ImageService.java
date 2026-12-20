@@ -60,7 +60,7 @@ public class ImageService {
     }
 
     public byte[] published(long itemId) {
-        UUID key = db.query("SELECT storage_key FROM item_image WHERE item_id=?",
+        UUID key = db.query("SELECT im.storage_key FROM item_image im JOIN item i ON i.id=im.item_id WHERE i.id=? AND i.status!='HIDDEN'",
                 (r,n) -> UUID.fromString(r.getString(1)), itemId)
                 .stream().findFirst().orElseThrow(this::unavailable);
         return store.read(key);

@@ -44,6 +44,19 @@ public class ClaimService {
         this.db = db;
     }
 
+    public record Task(long id, long itemId, String title, String status, java.time.Instant time) {}
+
+    public java.util.List<Task> history(boolean pending) {
+        String scope = pending ? "i.owner_id=? AND c.status IN ('PENDING','APPROVED')" : "c.applicant_id=?";
+        return db.query("""
+                SELECT c.id,i.id,CASE WHEN i.status!='HIDDEN' THEN i.title END,c.status,c.created_at
+                FROM claim c JOIN item i ON c.item_id=i.id
+                WHERE
+                """ + scope + " ORDER BY c.id DESC",
+                (r,n) -> new Task(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),
+                        r.getTimestamp(5).toInstant()), actor.id());
+    }
+
     /** 当前活动申请：申请人本人或物品发布者可读，其他登录用户返回 null。 */
     public Claim current(long itemId) {
         Item item = itemService.get(itemId);
@@ -71,7 +84,7 @@ public class ClaimService {
         if (items.activeClaims(itemId) > 0) throw conflict();
 
         move(itemId, "OPEN", "PENDING");
-        db.update("INSERT INTO claim(item_id,applicant_id,proof) VALUES(?,?,?)", itemId, user, proof.trim());
+        db.update("INSERT INTO claim(item_id,applicant_id,proof) VALUES(?,?,?)", itemId, user, proof.strip());
         long claimId = db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         inbox.send(item.ownerId(), itemId, item.title() + " · 收到认领申请");
         audit.write(user, "CLAIM_APPLY", claimId);

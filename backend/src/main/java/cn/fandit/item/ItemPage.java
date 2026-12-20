@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record ItemPage(List<Item> items, int page, int size, int total, int pages) {
     public static ItemPage of(List<Item> items, int page, int size, int total) {
-        int pages = size <= 0 ? 0 : (total + size - 1) / size;
+        int pages = total == 0 ? 0 : (total - 1) / size + 1;
         return new ItemPage(items, page, size, total, pages);
     }
 }
