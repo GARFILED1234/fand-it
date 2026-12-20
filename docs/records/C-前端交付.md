@@ -1,5 +1,7 @@
 # C（交互与管理前端）交付记录
 
+> 整合说明　下文记录 C 原分支测试。整合版保留 409 刷新和消息兼容。我的认领、统计、帖子审核与完整已读流程仅在独立联调版开放，默认版 /admin 继续使用账号管理。
+
 基线：`875433c`（main，含 6cb5f5e 整合）。改动范围为 `frontend/src/views`（claim/Detail.vue、Claims.vue、message/Inbox.vue、Admin.vue）、`frontend/e2e/claim-ui.spec.js` 与 docs。`App.vue`、`main.js` 属 B 管理的公共路由，当前工作区中的路由/守卫改动清单为：`/claims` 默认版开放、`/admin` 指向完整 Admin.vue，需由 B 复核合入。
 
 ## C1 认领和消息

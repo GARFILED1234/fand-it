@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "FandIt 校园失物招领 API",
-    "version": "0.3.0-users"
+    "version": "0.4.0-suggestions"
   },
   "servers": [
     {
@@ -974,6 +974,123 @@
           }
         ]
       }
+    },
+    "/ai/suggestions": {
+      "post": {
+        "summary": "用户确认后识别本人未绑定的图片草稿",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "imageId",
+                  "consent"
+                ],
+                "properties": {
+                  "imageId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "读取 available 判断是否有建议。不可用时继续手填。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "available",
+                    "message"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "suggestion": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 60
+                        },
+                        "color": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 20
+                        },
+                        "description": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 300
+                        },
+                        "categoryId": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 1,
+                          "maximum": 5
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID 或授权参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请先登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "无权访问、已过期、已发布或不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1262,6 +1379,13 @@
           },
           "matcher": {
             "type": "string"
+          },
+          "vision": {
+            "type": "string",
+            "enum": [
+              "deepseek",
+              "off"
+            ]
           }
         }
       },

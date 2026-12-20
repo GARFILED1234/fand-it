@@ -24,9 +24,9 @@
 4. 按类型、分类、区域、状态和关键词检索，可按发布日期、事件日期或寻找中优先排序。每页 6、9、18 或 36 条。D 的分页服务按 50 条分批读取匹配数据，再做跨页排序、区域、状态和本人筛选。旧数组接口最多 100 条。大数据量时需要服务端接管组合筛选和排序。
 5. 校园地图的构建插件 tools/contours.mjs 将原始坐标转成相对路径，并预先计算包围盒。单测逐点检查内外环。变更路径后执行 npm test、npm run build 与地图回归。
 
-## AI 接口约定（待 E 确认）
+## AI 识别
 
-未设置 VITE_AI_PATH 时显示「AI 识别演示」，只生成示例建议，取色来自浏览器。接入时在 frontend/.env.local 将 VITE_AI_PATH 设为后端约定的路径（以 / 开头，不含 /api 前缀），重启 Vite。上传成功后主动点击识别，由前端 POST JSON `{"imageId":"图片UUID"}`，不传模型密钥。响应按 title、color、categoryId、description 读取。支持逐项或全部采纳，用户可以继续修改。空结果、请求失败或超过 12 秒后可以直接手填。
+页面读取后端健康接口的 vision 字段。默认使用本地演示，云端模式须逐次确认。详见[配置与数据范围](../docs/DeepSeek接口契约补充.md)。
 
 ## 验证命令
 
@@ -39,7 +39,6 @@ npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend run e2e
 ./scripts/preview-board.ps1 -BuildOnly
 $env:FANDIT_TEST_JAR='../target/board-preview/backend/target/fandit-api-0.1.0.jar'
-$env:VITE_AI_PATH='/test-suggestions'
 npm.cmd --prefix frontend run e2e -- e2e/account.spec.js
-Remove-Item Env:FANDIT_TEST_JAR, Env:VITE_AI_PATH
+Remove-Item Env:FANDIT_TEST_JAR
 ```

@@ -66,6 +66,30 @@ class ImageTest {
                 """.formatted(key)));
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    @Test void suggestionsRequireConsentAndCurrentOwnDraft() throws Exception {
+        String owner = token(1), other = token(2);
+        UUID key = upload(owner);
+        String path = "/api/ai/suggestions";
+        String body = json.writeValueAsString(java.util.Map.of("imageId", key, "consent", true));
+        mvc.perform(post(path).contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post(path).header(AUTH, owner).contentType("application/json").content(body.replace("true","false")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(path).header(AUTH, other).contentType("application/json").content(body))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(path).header(AUTH, owner).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.available").value(false));
+        age(key);
+        mvc.perform(post(path).header(AUTH, owner).contentType("application/json").content(body))
+                .andExpect(status().isNotFound());
+        UUID next = upload(owner);
+        body = body.replace(key.toString(),next.toString());
+        publish(owner, next).andExpect(status().isCreated());
+        mvc.perform(post(path).header(AUTH, owner).contentType("application/json").content(body))
+                .andExpect(status().isNotFound());
+    }
+
     @Test void validatesTypeSizeAndContent() throws Exception {
         String auth = token(1);
         mvc.perform(multipart(UPLOAD).file(png())).andExpect(status().isUnauthorized());

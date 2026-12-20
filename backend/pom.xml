@@ -55,7 +55,16 @@
       <resource><directory>src/main/resources</directory></resource>
       <resource><directory>../database</directory><targetPath>db</targetPath><includes><include>*.sql</include></includes></resource>
     </resources>
-    <plugins><plugin>
+    <plugins>
+    <plugin>
+      <artifactId>maven-surefire-plugin</artifactId>
+      <configuration>
+        <systemPropertyVariables>
+          <fandit.ai.deepseek.enabled>false</fandit.ai.deepseek.enabled>
+        </systemPropertyVariables>
+      </configuration>
+    </plugin>
+    <plugin>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-maven-plugin</artifactId>
   </plugin></plugins></build>

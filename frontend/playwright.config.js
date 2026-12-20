@@ -13,7 +13,7 @@ export default defineConfig({
   use: { actionTimeout: 12000, baseURL: `http://127.0.0.1:${webPort}`, channel: process.env.BROWSER_CHANNEL || 'msedge' },
   webServer: [
     { command: `java -jar "${jar}" --spring.profiles.active=demo --server.port=${apiPort}`,
-      env: { FANDIT_DEMO_ADMIN_PASSWORD: process.env.FANDIT_E2E_ADMIN },
+      env: { FANDIT_AI_DEEPSEEK_ENABLED:'false', FANDIT_DEMO_ADMIN_PASSWORD: process.env.FANDIT_E2E_ADMIN },
       url: `http://127.0.0.1:${apiPort}/api/health`, timeout: 60000 },
     { command: `node node_modules/vite/bin/vite.js --port ${webPort}`,
       env: { VITE_BOARD_PREVIEW: preview ? '1' : '0', API_TARGET: `http://127.0.0.1:${apiPort}` }, url: `http://127.0.0.1:${webPort}` }

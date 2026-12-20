@@ -51,12 +51,23 @@ test('认领操作遇到 409 后刷新状态，不重放写请求', async ({page
   expect(writes).toBe(1)
 })
 
-test('统计接口失败时显示 0 与重试提示', async ({page,request})=>{
+test('默认版隐藏未接入功能，联调版统计失败可重试', async ({page,request})=>{
   const login=await request.post('/api/auth/login',{data:{username:'admin',password:process.env.FANDIT_E2E_ADMIN}})
   expect(login.ok()).toBeTruthy()
   const {token}=await login.json()
   await page.goto('/')
   await page.evaluate(token=>sessionStorage.setItem('fandit-token',token),token)
+  if(!process.env.FANDIT_TEST_JAR?.includes('board-preview')){
+    const missing=[]
+    page.on('request',r=>{ if(/\/api\/admin\/(stats|posts|moderation)/.test(r.url())) missing.push(r.url()) })
+    await page.goto('/admin')
+    await expect(page.getByLabel('搜索用户')).toBeVisible()
+    await expect(page.getByRole('link',{name:'我的认领'})).toHaveCount(0)
+    await page.goto('/claims')
+    await expect(page).toHaveURL(/\/messages$/)
+    expect(missing).toEqual([])
+    return
+  }
   await page.route('**/api/admin/stats',route=>route.fulfill({status:404,json:{message:'未找到记录或接口'}}))
   await page.goto('/admin')
   await expect(page.locator('.metrics strong')).toHaveText(['0','0','0','0','0','0'])

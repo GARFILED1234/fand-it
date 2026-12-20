@@ -16,9 +16,12 @@ public class ItemController {
         this.service = service;
     }
 
+    @org.springframework.beans.factory.annotation.Value("${fandit.ai.deepseek.enabled:false}")
+    private boolean visionEnabled;
+
     @GetMapping("/health")
     public Map<String,String> health() {
-        return Map.of("status","UP","identity","jwt","matcher","rules");
+        return Map.of("status","UP","identity","jwt","matcher","rules","vision",visionEnabled ? "deepseek" : "off");
     }
 
     @GetMapping("/items")

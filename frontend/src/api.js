@@ -4,6 +4,7 @@ import { names } from './catalog'
 
 // Extended endpoints are supplied only by the separate board preview server.
 export const boardPreview = import.meta.env.VITE_BOARD_PREVIEW === '1'
+export const visionEnabled=ref(false)
 const store=sessionStorage
 const key='fandit-token'
 export const demo=ref(false), user=ref(null), notice=ref('')
@@ -38,7 +39,9 @@ export function switchDemo(id){
 }
 export async function restore(){
   try{
-    demo.value=(await api.get('/health',{timeout:2500})).identity==='demo'
+    const health=await api.get('/health',{timeout:2500})
+    demo.value=health.identity==='demo'
+    visionEnabled.value=health.vision==='deepseek'
     if(demo.value) switchDemo(Number(store.getItem('demo-id')??1))
     else if(store.getItem(key)) user.value=await api.get('/auth/me')
   }catch(e){if(!notice.value) notice.value=e.message}

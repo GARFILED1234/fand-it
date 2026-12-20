@@ -42,11 +42,19 @@ public class ImageService {
     }
 
     // Only for an authenticated owner. AI callers must also obtain explicit consent.
+    public byte[] readDraft(UUID key) {
+        return readOwn(key, true);
+    }
+
     public byte[] readOwn(UUID key) {
+        return readOwn(key, false);
+    }
+
+    private byte[] readOwn(UUID key, boolean draftOnly) {
         Integer count = db.queryForObject("""
                 SELECT COUNT(*) FROM item_image WHERE storage_key=? AND uploader_id=?
-                AND (item_id IS NOT NULL OR uploaded_at>?)
-                """, Integer.class, key.toString(), actor.id(), cutoff());
+                AND ((item_id IS NULL AND uploaded_at>?) OR (item_id IS NOT NULL AND ?=FALSE))
+                """, Integer.class, key.toString(), actor.id(), cutoff(), draftOnly);
         if (count == null || count != 1) throw unavailable();
         return store.read(key);
     }
