@@ -20,7 +20,7 @@ async function signOut(page) {
 }
 
 test('游客浏览、注册、登录恢复、两人认领归还与通知', async ({page}) => {
-  await page.goto('/')
+  await page.goto('/?q=白色无线耳机')
   await page.getByText('白色无线耳机',{exact:true}).click()
   await page.getByText(/白色耳机盒.*100 分/).click()
   await expect(page.getByText('登录后认领')).toBeVisible()

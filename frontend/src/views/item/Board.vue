@@ -1,6 +1,5 @@
 <script setup>
 import Dropdown from '../../components/Dropdown.vue'
-import { boardPreview, demo } from '../../api'
 import ExamplePhoto from '../../components/ExamplePhoto.vue'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -115,7 +114,7 @@ watch(()=>route.query, query=>{
           <small><MapPin :size="13"/> {{locations[item.locationId]}}　{{item.eventDate}}</small>
         </div>
       </RouterLink>
-      <RouterLink class="edit" v-if="(boardPreview || demo) && mine && item.status==='OPEN'" :to="'/items/'+item.id+'/edit'" :aria-label="'编辑 '+item.title">编辑</RouterLink>
+      <RouterLink class="edit" v-if="mine && item.status==='OPEN'" :to="'/items/'+item.id+'/edit'" :aria-label="'编辑 '+item.title">编辑</RouterLink>
       </article>
     </section>
     <div v-if="results.length" class="pagination row">

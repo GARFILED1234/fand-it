@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { watch } from 'vue'
-import { actor,user,restore,boardPreview,demo } from './api'
+import { actor,user,restore } from './api'
 import App from './App.vue'
 import Board from './views/item/Board.vue'
 import './style.css'
@@ -20,8 +20,7 @@ const router = createRouter({
     { path: '/publish', meta:{login:true}, component: () => import('./views/item/Publish.vue') },
     { path: '/items/:id', component: () => import('./views/claim/Detail.vue') },
     { path:'/claims',meta:{login:true},component:()=>import('./views/Claims.vue') },
-    { path:'/admin',meta:{login:true,admin:true},component:boardPreview
-      ? ()=>import('./views/Admin.vue') : ()=>import('./views/AdminUsers.vue') },
+    { path:'/admin',meta:{login:true,admin:true},component:()=>import('./views/Admin.vue') },
     { path:'/admin/users',meta:{login:true,admin:true},component:()=>import('./views/AdminUsers.vue') },
     { path: '/messages', meta:{login:true}, component: () => import('./views/message/Inbox.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' }
@@ -32,8 +31,6 @@ const loginRoute=to=>({path:'/login',query:{next:to.fullPath}})
 router.beforeEach(async to=>{
   await ready
   if(to.meta.login && !actor.value) return loginRoute(to)
-  if(!boardPreview && to.path==='/claims') return '/messages'
-  if(!boardPreview && !demo.value && to.path.endsWith('/edit')) return '/items/'+to.params.id
   if(to.meta.admin && user.value?.role!=='ADMIN') return "/"
 })
 watch(actor,id=>{

@@ -72,7 +72,7 @@ export async function changePassword(currentPassword,newPassword){
   if(token===store.getItem(key)) clearSession('密码已更新，所有设备已退出，请重新登录。')
 }
 
-// D returns pages, the baseline and A return at most 100 rows.
+// Keep the original array response compatible with older local services.
 export async function fetchItems(params={},signal){
   const get=page=>api.get('/items',{params:{...params,page,size:50},signal})
   const first=await get(1)

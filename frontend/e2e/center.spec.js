@@ -1,15 +1,18 @@
 import {test,expect} from '@playwright/test'
-test.skip(!process.env.FANDIT_TEST_JAR?.includes('board-preview') || !process.env.FANDIT_PREVIEW_PASSWORD,'需要联调管理员')
+const preview=process.env.FANDIT_TEST_JAR?.includes('board-preview')
 test('匹配提醒、认领待办、后台权限与统计',async({request,page})=>{
   async function login(username,password='DemoOnly_1234'){
     const data={username,password}
-    if(username!=='board_admin') expect((await request.post('/api/auth/register',{data})).ok()).toBeTruthy()
+    if(!['admin','board_admin'].includes(username)) expect((await request.post('/api/auth/register',{data})).ok()).toBeTruthy()
     const res=await request.post('/api/auth/login',{data})
     expect(res.ok()).toBeTruthy()
     return {Authorization:'Bearer '+(await res.json()).token}
   }
-  const admin=await login('board_admin',process.env.FANDIT_PREVIEW_PASSWORD)
-  const a=await login('owner_'+Date.now()), b=await login('finder_'+Date.now())
+  const admin=preview && process.env.FANDIT_PREVIEW_PASSWORD
+    ? await login('board_admin',process.env.FANDIT_PREVIEW_PASSWORD)
+    : await login('admin',process.env.FANDIT_E2E_ADMIN)
+  const finder='finder_'+Date.now()
+  const a=await login('owner_'+Date.now()), b=await login(finder)
   const get=async(path,headers=admin)=>(await request.get('/api/'+path,{headers})).json()
   const show=async(headers,path)=>{
     await page.goto('/')
@@ -25,25 +28,31 @@ test('匹配提醒、认领待办、后台权限与统计',async({request,page})
     return (await res.json()).id
   }
   const lost=await post('LOST',a),found=await post('FOUND',b)
-  expect((await get('messages',b))[0].itemId).toBe(lost)
-  const notice=(await get('messages',a))[0]
-  const mark=headers=>request.put('/api/messages/'+notice.id+'/read',{headers})
-  await mark(b)
-  expect((await get('messages',a))[0].read).toBe(false)
-  await show(a,'/messages')
-  await page.getByRole('button',{name:'匹配提醒'}).click()
-  await expect(page.getByText(new RegExp('可能匹配.*'+title))).toBeVisible()
-  await page.getByText('标为已读').first().click()
-  await expect.poll(async()=> (await get('messages',a))[0].read).toBe(true)
-  await mark(a)
-  expect((await get('messages',a)).filter(m=>m.itemId===found)).toHaveLength(1)
+  if(preview){
+    expect((await get('messages',b))[0].itemId).toBe(lost)
+    const notice=(await get('messages',a))[0]
+    const mark=headers=>request.put('/api/messages/'+notice.id+'/read',{headers})
+    await mark(b)
+    expect((await get('messages',a))[0].read).toBe(false)
+    await show(a,'/messages')
+    await page.getByRole('button',{name:'匹配提醒'}).click()
+    await expect(page.getByText(new RegExp('可能匹配.*'+title))).toBeVisible()
+    await page.getByText('标为已读').first().click()
+    await expect.poll(async()=> (await get('messages',a))[0].read).toBe(true)
+    await mark(a)
+    expect((await get('messages',a)).filter(m=>m.itemId===found)).toHaveLength(1)
+  }else{
+    await show(a,'/')
+  }
   const claim=async(action,headers,claimId)=>expect((await request.post('/api/items/'+found+'/claim',{headers,data:{action,claimId,proof:'杯盖内侧印有蓝色的小花图案'}})).ok()).toBeTruthy()
   await claim('APPLY',a)
-  await page.goto('/claims')
-  await expect(page.getByText(title)).toBeVisible()
+  await page.getByRole('link',{name:'我的认领'}).click()
+  await expect(page).toHaveURL(/\/claims$/)
+  await expect(page.locator('a.feedrow').filter({hasText:title})).toBeVisible()
   await show(b,'/claims')
   await page.getByRole('button',{name:'待办'}).click()
-  await expect(page.getByText(title)).toBeVisible()
+  await expect(page).toHaveURL(/\/claims$/)
+  await expect(page.locator('a.feedrow').filter({hasText:title})).toBeVisible()
   const task=(await get('my/claims?pending=true',b))[0]
   expect(task.proof).toBeUndefined()
   const moderate=(id,hidden)=>request.put('/api/admin/posts/'+id,{headers:admin,data:{hidden,reason:'验证恢复'}})
@@ -65,8 +74,22 @@ test('匹配提醒、认领待办、后台权限与统计',async({request,page})
   await expect(page.getByText(/重复发布/)).toBeVisible()
   expect((await moderate(lost,false)).ok()).toBeTruthy()
   expect((await get('items/'+lost)).status).toBe('OPEN')
+  if(!preview){
+    const second=await post('FOUND',b)
+    const apply=await request.post('/api/items/'+second+'/claim',{headers:a,data:{action:'APPLY',proof:'瓶盖有花纹'}})
+    expect(apply.ok()).toBeTruthy()
+    const claimId=(await get('my/claims?pending=true',b))[0].id
+    const reject=await request.post('/api/items/'+second+'/claim',{headers:b,data:{action:'REJECT',claimId}})
+    expect(reject.ok()).toBeTruthy()
+    expect((await moderate(second,true)).status()).toBe(204)
+    await show(a,'/claims')
+    await expect(page.locator('.feedrow').filter({hasText:'申请 #'+claimId})).toContainText('帖子已下架')
+    await expect(page.locator('a[href="/items/'+second+'"]')).toHaveCount(0)
+    await show(admin,'/admin')
+  }
   await page.getByText('用户管理').click()
-  await page.getByText('停用',{exact:true}).first().click()
+  await page.getByLabel('搜索用户').fill(finder)
+  await page.locator('.feedrow').filter({hasText:finder}).getByText('停用',{exact:true}).click()
   await page.getByLabel('处理原因').fill('联调验证')
   await page.getByText('确认停用用户').click()
   await expect(page.getByText('启用',{exact:true}).first()).toBeVisible()

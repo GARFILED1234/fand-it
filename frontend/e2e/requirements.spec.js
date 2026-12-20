@@ -1,6 +1,5 @@
 import {test,expect} from '@playwright/test'
 
-test.skip(!process.env.FANDIT_TEST_JAR?.includes('board-preview'),'需要独立联调版 H2 服务')
 test('S01、S02、S07 检索、发布边界和跨页完整性',async({request,page})=>{
   const credentials={username:'audit_'+Date.now(),password:'DemoOnly_1234'}
   await request.post('/api/auth/register',{data:credentials})

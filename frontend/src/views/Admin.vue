@@ -30,7 +30,7 @@ async function submit(){
     await api.put(decision.value.url,{...decision.value.change,reason:reason.value.trim()})
     dialog.value.close()
     await load()
-  }catch(e){failure.value=e.message}
+  }catch(e){failure.value=e.message; if(e.status===409) await load()}
   finally{busy.value=false}
 }
 </script>
@@ -45,7 +45,7 @@ async function submit(){
   <Dropdown v-if="tab==='posts'" label="帖子状态" v-model="filter" :options="['全部帖子','可下架','已下架']"/>
   <AsyncState v-if="loading || (error && tab!=='stats')" :error="error" :loading="loading" @retry="load"/>
   <template v-else-if="tab==='stats'">
-    <div class="metrics"><div v-for="(label,key) in counts" :key="key">{{label}}<strong>{{data[key] ?? 0}}</strong></div></div>
+    <div class="metrics"><div v-for="(label,key) in counts" :key="key">{{label}}<strong>{{error ? 0 : (data[key] ?? 0)}}</strong></div></div>
     <p v-if="error" role="alert">暂时无法读取统计数据，当前显示为 0。<button @click="load">重试</button></p>
     <small>发布量含下架帖子。已归还仅计完成交付的招领帖，每帖计一次。</small>
   </template>
@@ -53,7 +53,7 @@ async function submit(){
     <div class="feedrow" v-for="u in data.users" :key="u.id">
       <div>{{u.nickname}} · {{u.username}}<br><small>#{{u.id}} · {{u.role==='ADMIN'?'管理员':'普通用户'}} · {{u.enabled?'正常':'已停用'}}</small></div>
       <button v-if="u.role!=='ADMIN'" @click="ask(u)">{{u.enabled?'停用':'启用'}}</button>
-      <RouterLink to="/admin/users">详情与记录 ›</RouterLink>
+      <RouterLink :to="{path:'/admin/users',query:{id:u.id}}">详情与记录 ›</RouterLink>
     </div>
     <div class="feedbar"><button :disabled="page<=1" @click="page--">上一页</button>第 {{page}} 页 · 共 {{data.total}} 人<button :disabled="page*data.size>=data.total" @click="page++">下一页</button></div>
   </template>

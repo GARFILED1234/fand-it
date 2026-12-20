@@ -22,10 +22,16 @@ const rows=computed(()=>data.value.filter(c=>!status.value || c.status===status.
   <small>{{pending?'请审核收到的申请，交付实物后再确认归还。':'这里记录你提交的每一次申请，点击查看物品最新状态。'}}</small>
   <AsyncState v-if="loading || error || !rows.length" :loading="loading" :error="error" :empty="pending?'暂无待办':'暂无认领申请'" @retry="load"/>
   <template v-else>
-    <RouterLink v-for="c in rows" :key="c.id" class="feedrow" :to="'/items/'+c.itemId">
-      <div>{{c.title}}<br><small>申请 #{{c.id}} · {{c.time.slice(0,16)}}</small></div>
-      <strong>{{labels[c.status] || c.status}} ›</strong>
-    </RouterLink>
+    <template v-for="c in rows" :key="c.id">
+      <RouterLink v-if="c.title" class="feedrow" :to="'/items/'+c.itemId">
+        <div>{{c.title}}<br><small>申请 #{{c.id}} · {{c.time.slice(0,16)}}</small></div>
+        <strong>{{labels[c.status] || c.status}} ›</strong>
+      </RouterLink>
+      <div v-else class="feedrow">
+        <div>帖子已下架<br><small>申请 #{{c.id}} · {{c.time.slice(0,16)}}</small></div>
+        <strong>{{labels[c.status] || c.status}}</strong>
+      </div>
+    </template>
   </template>
 </section>
 </template>

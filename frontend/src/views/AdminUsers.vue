@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api'
 
 const path = '/admin/users'
@@ -55,7 +56,11 @@ function toggle() {
   })
 }
 
-onMounted(() => search())
+const route = useRoute()
+onMounted(() => run(async () => {
+  await refresh(1)
+  if (/^[1-9][0-9]*$/.test(route.query.id || '')) await loadUser(route.query.id)
+}))
 </script>
 
 <template>

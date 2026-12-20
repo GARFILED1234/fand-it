@@ -1,5 +1,4 @@
 <script setup>
-import { boardPreview, demo } from '../../api'
 import ExamplePhoto from '../../components/ExamplePhoto.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -57,7 +56,7 @@ onMounted(load)
       <div><strong :class="item.kind">{{item.kind==='FOUND'?'招领':'寻物'}} · {{states[item.status]}}</strong>　{{displayName(item.ownerId)}} 发布</div>
       <h2>{{item.title}}</h2>
       <small v-if="item.preview">本地编辑预览 · 仅本标签页可见，匹配依据仍为原始记录。</small>
-      <RouterLink v-if="(boardPreview || demo) && item.ownerId===actor && item.status==='OPEN'" :to="path+'/edit'">编辑发布 →</RouterLink>
+      <RouterLink v-if="item.ownerId===actor && item.status==='OPEN'" :to="path+'/edit'">编辑发布 →</RouterLink>
       <RouterLink v-if="!actor && item.kind==='FOUND' && item.status==='OPEN'" :to="{path:'/login',query:{next:path}}">登录后认领 →</RouterLink>
       <ExamplePhoto :item="item" style="--photo-size:min(100%,260px)"/>
       <small>{{categories[item.categoryId]}}　/　{{item.color}}　/　{{locations[item.locationId]}}　/　{{item.eventDate}}</small>
