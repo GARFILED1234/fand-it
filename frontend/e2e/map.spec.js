@@ -1,3 +1,4 @@
+import { seedItems } from './session.js'
 import { test, expect } from '@playwright/test'
 
 test('悬浮、锁定、筛选和发布', async ({ page }, info) => {
@@ -96,6 +97,7 @@ test('按住楼宇拖动不触发选中、滚轮缩放、示例实物图', async
   await expect.poll(async () => (await svg.boundingBox()).width).toBeGreaterThan(initial)
   await page.mouse.wheel(0, 180)
   await expect.poll(async () => (await svg.boundingBox()).width).toBeLessThan(initial)
+  await seedItems(page)
   await page.goto('/')
   await expect(page.locator('.tile .example-photo')).toHaveCount(6)
   await page

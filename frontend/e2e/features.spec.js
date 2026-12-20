@@ -1,6 +1,9 @@
+import { useAccount } from './session.js'
 import { test, expect } from '@playwright/test'
 
 test('我的发布编辑、确认与取消', async ({ page }) => {
+  // Isolate the legacy client-only edit preview from JWT writes.
+  await page.route('**/api/health', (r) => r.fulfill({ json: { identity: 'demo' } }))
   await page.goto('/items/1/edit')
   await page.getByLabel('物品标题').fill('耳机预览修改')
   await page.getByText('保存本地预览').click()
@@ -37,6 +40,7 @@ test('分页排序、图片建议采纳与手填', async ({ page }) => {
   await expect(page.locator('.tile').first()).toContainText('第1条')
   await page.getByRole('button', { name: '下一页' }).click({ timeout: 4000 })
   await expect(page.locator('.tile').first()).toContainText('第7条')
+  await useAccount(page)
   await page.goto('/publish')
   await page.locator('.photo-box').evaluate((el) => {
     const dataTransfer = new DataTransfer()

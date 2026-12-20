@@ -31,3 +31,9 @@ npm.cmd --prefix frontend run e2e -- e2e/b-review.spec.js e2e/claim-ui.spec.js
 ~~~
 
 复查输出 claims、after13s、adopt，分别对应入口、等待状态、标题及描述字数。修复后应将诊断改为正式断言。
+
+## 同步 main 98f75df 后的复验
+
+上文及 b-review.spec.js 保留为初次复核记录。当前默认版把未接通的认领入口转至消息，联调版单独验收认领与待办。图片识别前端请求超时已调整为 12 秒，本轮未重测真实模型延迟。
+
+默认版 27 项浏览器测试通过，2 项仅联调版执行。联调版运行 account、center、publish-preview 和 requirements 共 5 项通过。建议结果由浏览器拦截模拟。全部采纳保留手填值和已选类别，逐项可替换。郑东图书馆前缀加 293 字描述成功发布。后续回归使用 frontend/e2e 中的用例。

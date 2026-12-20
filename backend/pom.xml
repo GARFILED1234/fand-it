@@ -13,6 +13,15 @@
   <properties><java.version>17</java.version></properties>
   <dependencies>
     <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-webp</artifactId>
+      <version>3.12.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
@@ -46,7 +55,16 @@
       <resource><directory>src/main/resources</directory></resource>
       <resource><directory>../database</directory><targetPath>db</targetPath><includes><include>*.sql</include></includes></resource>
     </resources>
-    <plugins><plugin>
+    <plugins>
+    <plugin>
+      <artifactId>maven-surefire-plugin</artifactId>
+      <configuration>
+        <systemPropertyVariables>
+          <fandit.ai.deepseek.enabled>false</fandit.ai.deepseek.enabled>
+        </systemPropertyVariables>
+      </configuration>
+    </plugin>
+    <plugin>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-maven-plugin</artifactId>
   </plugin></plugins></build>

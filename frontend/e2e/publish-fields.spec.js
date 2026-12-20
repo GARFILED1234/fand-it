@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
+import { useAccount } from './session'
 
 test('草稿恢复后全部采纳保留手填内容和已选类别，逐项可替换', async ({ page }) => {
+  await useAccount(page)
   await page.goto('/publish')
   const title = page.getByLabel('物品标题')
   const category = page.getByRole('combobox', { name: '类别', exact: true })
@@ -25,6 +27,7 @@ test('草稿恢复后全部采纳保留手填内容和已选类别，逐项可�
   await expect(title).toHaveValue(/随身物品/)
 })
 test('先填满正文再选建筑，保留原文并阻止超限提交', async ({ page }) => {
+  await useAccount(page)
   await page.goto('/publish')
   const text = page.getByLabel('公开描述')
   const submit = page.getByRole('button', { name: '发布并查看匹配' })

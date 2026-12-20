@@ -10,4 +10,5 @@ public record ItemDraft(
         @Min(1) @Max(6) int locationId,
         @NotBlank @Size(max=20) String color,
         @NotBlank @Size(max=300) String description,
-        @NotNull @PastOrPresent LocalDate eventDate) {}
+        @NotNull @PastOrPresent LocalDate eventDate,
+        java.util.UUID imageId) {}

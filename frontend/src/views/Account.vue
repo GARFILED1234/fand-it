@@ -2,15 +2,14 @@
 import { ref } from 'vue'
 import { user, editProfile, logout, changePassword, demo } from '../api'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-const nickname = ref(user.value?.nickname)
-const current = ref('')
-const next = ref('')
-const repeat = ref('')
-const confirm = ref()
-const busy = ref(false)
-const error = ref('')
-const success = ref('')
-
+const nickname = ref(user.value?.nickname),
+  current = ref(''),
+  next = ref(''),
+  repeat = ref('')
+const confirm = ref(),
+  busy = ref(false),
+  error = ref(''),
+  success = ref('')
 async function run(action) {
   if (busy.value) return
   busy.value = true
@@ -29,7 +28,7 @@ async function run(action) {
     if (next.value !== repeat.value) return (error.value = '两次输入的新密码不一致。')
     if (!next.value.trim() || next.value === current.value)
       return (error.value = '请设置不同于原密码的新密码。')
-    if (await confirm.value.ask('修改后需要重新登录，确认修改？', '确认修改'))
+    if (await confirm.value.ask('修改后所有设备都需要重新登录，确认修改？', '确认修改'))
       await changePassword(current.value, next.value)
   } catch (e) {
     error.value = e.message
@@ -51,7 +50,8 @@ async function run(action) {
       }}
     </div>
     <div class="row">
-      <RouterLink to="/mine">我的发布 ↗</RouterLink
+      <RouterLink v-if="user.role === 'ADMIN'" to="/admin/users">用户管理</RouterLink
+      ><RouterLink to="/mine">我的发布 ↗</RouterLink
       ><RouterLink to="/messages">我的消息 ↗</RouterLink>
     </div>
     <form class="stack" @submit.prevent="run('save')">

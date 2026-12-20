@@ -2,6 +2,9 @@ import axios from 'axios'
 import { computed, ref } from 'vue'
 import { names } from './catalog'
 
+// Extended endpoints are supplied only by the separate board preview server.
+export const boardPreview = import.meta.env.VITE_BOARD_PREVIEW === '1'
+export const visionEnabled = ref(false)
 const store = sessionStorage
 const key = 'fandit-token'
 export const demo = ref(false),
@@ -37,7 +40,7 @@ api.interceptors.response.use(
       store.getItem(key) &&
       err.config?.headers.Authorization === 'Bearer ' + store.getItem(key)
     )
-      clearSession('登录已过期，请重新登录。')
+      clearSession('登录已失效，请重新登录。')
     const message =
       err.response?.data?.message ||
       {
@@ -63,11 +66,13 @@ export function switchDemo(id) {
 }
 export async function restore() {
   try {
-    demo.value = (await api.get('/health', { timeout: 2500 })).identity === 'demo'
+    const health = await api.get('/health', { timeout: 2500 })
+    demo.value = health.identity === 'demo'
+    visionEnabled.value = health.vision === 'deepseek'
     if (demo.value) switchDemo(Number(store.getItem('demo-id') ?? 1))
     else if (store.getItem(key)) user.value = await api.get('/auth/me')
   } catch (e) {
-    notice.value = e.message
+    if (!notice.value) notice.value = e.message
   }
 }
 export async function login(input) {
@@ -84,11 +89,16 @@ export async function editProfile(nickname) {
   if (demo.value) {
     store.setItem('nickname:' + actor.value, nickname)
     user.value = { ...user.value, nickname }
-  } else user.value = await api.put('/users/me', { nickname })
+  } else {
+    const account = user.value
+    const updated = await api.put('/users/me', { nickname })
+    if (user.value === account) user.value = updated
+  }
 }
 export async function changePassword(currentPassword, newPassword) {
+  const token = store.getItem(key)
   await api.put('/users/me/password', { currentPassword, newPassword })
-  clearSession('密码已更新，请重新登录。')
+  if (token === store.getItem(key)) clearSession('密码已更新，所有设备已退出，请重新登录。')
 }
 
 // D returns pages, the baseline and A return at most 100 rows.

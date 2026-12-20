@@ -1,25 +1,26 @@
 import { test, expect } from '@playwright/test'
+import { useAccount } from './session'
 
-test('建筑前缀和采纳的描述合计不超过300字', async ({ page, request }) => {
-  test.skip(
-    !process.env.FANDIT_TEST_JAR?.includes('board-preview') ||
-      process.env.VITE_AI_PATH !== '/test-suggestions',
-    '使用联调版和模拟建议接口'
+test('建筑前缀和采纳的描述合计不超过300字', async ({ page }) => {
+  await page.route('**/api/health', (r) =>
+    r.fulfill({ json: { status: 'UP', identity: 'jwt', vision: 'deepseek' } })
   )
-  const data = { username: 'field_' + Date.now(), password: 'DemoOnly_1234' }
-  expect((await request.post('/api/auth/register', { data })).ok()).toBeTruthy()
-  const login = await request.post('/api/auth/login', { data })
-  await page.goto('/')
-  await page.evaluate((t) => sessionStorage.setItem('fandit-token', t), (await login.json()).token)
-  await page.route('**/api/test-suggestions', (r) =>
-    r.fulfill({ json: { title: '建议标题', color: '蓝色', description: '蓝'.repeat(300) } })
+  await useAccount(page)
+  page.on('dialog', (d) => d.accept())
+  await page.route('**/api/ai/suggestions', (r) =>
+    r.fulfill({
+      json: {
+        available: true,
+        suggestion: { title: '建议标题', color: '蓝色', description: '蓝'.repeat(300) },
+      },
+    })
   )
   await page.goto('/publish?region=library')
   await page.getByLabel('物品标题').fill('手填标题')
   await page.getByLabel('物品图片').setInputFiles('public/campus-map.jpg')
   await page.route(
-    '**/api/test-suggestions',
-    (route) => route.fulfill({ json: { title: '唯一建议' } }),
+    '**/api/ai/suggestions',
+    (route) => route.fulfill({ json: { available: true, suggestion: { title: '唯一建议' } } }),
     { times: 1 }
   )
   await page.getByText('AI 识别', { exact: true }).click()

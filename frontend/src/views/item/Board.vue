@@ -1,5 +1,6 @@
 <script setup>
 import Dropdown from '../../components/Dropdown.vue'
+import { boardPreview, demo } from '../../api'
 import ExamplePhoto from '../../components/ExamplePhoto.vue'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -17,22 +18,22 @@ import {
 import AsyncState from '../../components/AsyncState.vue'
 import { fetchItems, actor, displayName, previewEdit } from '../../api'
 import { categories, locations, states } from '../../catalog'
-const route = useRoute()
-const router = useRouter()
+const route = useRoute(),
+  router = useRouter()
 const mine = route.path === '/mine'
-const kind = ref('')
-const category = ref(0)
-const area = ref(0)
-const status = ref('')
-const q = ref('')
-const list = ref([])
-const busy = ref(true)
-const error = ref('')
+const kind = ref(''),
+  category = ref(0),
+  area = ref(0),
+  status = ref(''),
+  q = ref('')
+const list = ref([]),
+  busy = ref(true),
+  error = ref('')
 const icons = [Package, Headphones, CupSoda, Notebook, ShoppingBag, Package]
-const sort = ref('latest')
-const page = ref(1)
-const size = ref(9)
-const limited = ref(false)
+const sort = ref('latest'),
+  page = ref(1),
+  size = ref(9),
+  limited = ref(false)
 const sorts = { latest: '最新发布', oldest: '最早发布', date: '事件日期', open: '寻找中优先' }
 const compare = {
   latest: (a, b) => b.id - a.id,
@@ -55,12 +56,10 @@ const current = computed(() => Math.min(page.value, pages.value))
 const visible = computed(() =>
   results.value.slice((current.value - 1) * size.value, current.value * size.value)
 )
-
 function turn(n) {
   router.push({ path: route.path, query: { ...route.query, page: n } })
   document.querySelector('.toolbar')?.scrollIntoView({ block: 'start' })
 }
-
 function search(reset = false) {
   if (reset) q.value = ''
   const query = reset
@@ -76,11 +75,10 @@ function search(reset = false) {
       }
   router.replace({ path: route.path, query })
 }
-let generation = 0
-let request
-let previous
+let generation = 0,
+  request,
+  previous
 onBeforeUnmount(() => request?.abort())
-
 async function load() {
   request?.abort()
   request = new AbortController()
@@ -228,7 +226,7 @@ function selectKind(key) {
         </RouterLink>
         <RouterLink
           class="edit"
-          v-if="mine && item.status === 'OPEN'"
+          v-if="(boardPreview || demo) && mine && item.status === 'OPEN'"
           :to="'/items/' + item.id + '/edit'"
           :aria-label="'编辑 ' + item.title"
           >编辑</RouterLink

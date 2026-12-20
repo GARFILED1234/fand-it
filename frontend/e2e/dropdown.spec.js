@@ -1,3 +1,4 @@
+import { useAccount } from './session.js'
 import { test, expect } from '@playwright/test'
 
 for (const width of [360, 1280]) {
@@ -40,8 +41,9 @@ for (const width of [360, 1280]) {
         await expect(list).toHaveCount(0)
       }
     }
+    await useAccount(page)
     await page.goto('/')
-    await check(['演示身份', '分类', '区域', '状态', '排序', '每页条数'])
+    await check(['分类', '区域', '状态', '排序', '每页条数'])
     await page.goto('/publish')
     await check(['类型', '类别', '地点'])
   })

@@ -5,7 +5,8 @@ import java.util.List;
 
 @Mapper
 public interface ItemMapper {
-    String FIELDS = "SELECT id,owner_id,kind,title,category_id,location_id,color,description,event_date,status FROM item ";
+    String FIELDS = "SELECT id,owner_id,kind,title,category_id,location_id,color,description,event_date,status, "
+            + "EXISTS(SELECT 1 FROM item_image im WHERE im.item_id=item.id) AS has_image FROM item ";
     @Select(FIELDS + "WHERE id=#{id}")
     Item one(long id);
 

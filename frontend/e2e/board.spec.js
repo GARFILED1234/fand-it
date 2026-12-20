@@ -1,6 +1,8 @@
+import { useAccount, seedItems } from './session.js'
 import { test, expect } from '@playwright/test'
 
 test('广场筛选、清空和返回保留条件', async ({ page }, info) => {
+  await seedItems(page)
   await page.goto('/')
   await expect(page.locator('.tile')).toHaveCount(6)
   await page
@@ -29,6 +31,7 @@ test('广场筛选、清空和返回保留条件', async ({ page }, info) => {
 })
 
 test('图片预览、可改取色、草稿按身份隔离', async ({ page }, info) => {
+  const firstUser = await useAccount(page)
   await page.goto('/publish')
   const upload = page.getByLabel('物品图片')
   await upload.setInputFiles({
@@ -44,11 +47,11 @@ test('图片预览、可改取色、草稿按身份隔离', async ({ page }, inf
   await page.getByLabel('物品标题').fill('绿色帆布袋')
   await page.getByRole('button', { name: '移除图片' }).click()
   await expect(page.getByAltText('物品本地预览')).toHaveCount(0)
-  await page.getByRole('combobox', { name: '演示身份', exact: true }).click()
-  await page.getByRole('option', { name: '演示 · 小周', exact: true }).click()
+  await useAccount(page)
+  await page.reload()
   await expect(page.getByLabel('物品标题')).toHaveValue('')
-  await page.getByRole('combobox', { name: '演示身份', exact: true }).click()
-  await page.getByRole('option', { name: '演示 · 小林', exact: true }).click()
+  await useAccount(page, firstUser)
+  await page.reload()
   await page.reload()
   await expect(page.getByLabel('物品标题')).toHaveValue('绿色帆布袋')
   await expect(page.getByLabel('颜色', { exact: true })).toHaveValue('墨绿')
@@ -56,6 +59,7 @@ test('图片预览、可改取色、草稿按身份隔离', async ({ page }, inf
 })
 
 test('从地图发布至广场、我的发布和身份过滤', async ({ page }) => {
+  const firstUser = await useAccount(page)
   await page.goto('/map')
   await page.getByRole('button', { name: '郑东图书馆', exact: true }).click()
   await page.getByText('发布到广场').click()
@@ -73,18 +77,19 @@ test('从地图发布至广场、我的发布和身份过滤', async ({ page }) 
   await expect(page.getByRole('heading', { name: '演示文具袋' })).toBeVisible()
   await page.getByRole('link', { name: '我的发布' }).click()
   await expect(page.getByText('演示文具袋')).toBeVisible()
-  await page.getByRole('combobox', { name: '演示身份', exact: true }).click()
-  await page.getByRole('option', { name: '演示 · 小周', exact: true }).click()
-  await expect(page.locator('.tile').first()).toBeVisible()
+  await useAccount(page)
+  await page.reload()
+  await expect(page.getByText('没有找到符合条件的信息')).toBeVisible()
   await expect(page.getByText('演示文具袋')).toHaveCount(0)
-  await page.getByRole('combobox', { name: '演示身份', exact: true }).click()
-  await page.getByRole('option', { name: '演示 · 小林', exact: true }).click()
+  await useAccount(page, firstUser)
+  await page.reload()
   await page.getByRole('link', { name: '发布', exact: true }).click()
   await expect(page.getByLabel('物品标题')).toHaveValue('')
 })
 
 test('匹配失败仍可看详情，消息支持重试', async ({ page }) => {
   await page.route('**/api/items/1/matches', (r) => r.abort(), { times: 1 })
+  const firstUser = await useAccount(page)
   await page.goto('/items/1')
   await expect(page.getByRole('heading', { name: '白色无线耳机' })).toBeVisible()
   await page.getByText('重试匹配').click()

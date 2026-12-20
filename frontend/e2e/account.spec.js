@@ -14,11 +14,6 @@ test('账号服务注册、修改资料、带图发布、改密和退出', async
   await page.getByText('注册并登录').click()
   await expect(page.getByRole('alert')).toContainText('不一致')
   await page.getByLabel('确认密码').fill(password)
-  if (!process.env.FANDIT_TEST_JAR) {
-    await page.getByText('以小林进入').click()
-    await expect(page.getByLabel('演示身份')).toHaveText('演示 · 小林')
-    return
-  }
   await page.getByText('注册并登录').click()
   await expect(page).toHaveURL(/\/$/)
   await page.getByLabel('个人中心').click()
@@ -37,24 +32,13 @@ test('账号服务注册、修改资料、带图发布、改密和退出', async
   expect((await deleted).ok()).toBeTruthy()
   await upload.setInputFiles('public/campus-map.jpg')
   await expect(page.getByText(/已上传/)).toBeVisible({ timeout: 12000 })
-  if (process.env.VITE_AI_PATH === '/test-suggestions') {
-    await page.route('**/api/test-suggestions', (r) => r.abort(), { times: 1 })
-    await page.getByText('AI 识别', { exact: true }).click()
-    await expect(page.getByRole('alert')).toContainText('手动填写')
-    await page.route('**/api/test-suggestions', (r) =>
-      r.fulfill({ json: { title: '纸质地图', color: '绿色', categoryId: 3 } })
-    )
-    await page.getByText('AI 识别', { exact: true }).click()
-    await page.getByText('全部采纳').click()
-    await expect(page.getByLabel('物品标题')).toHaveValue('纸质地图')
-  }
   await page.getByLabel('物品标题').fill('校园导览图')
   await page.getByLabel('颜色', { exact: true }).fill('绿色')
   await page.getByLabel('公开描述').fill('图书馆楼梯')
   await page.getByText('发布并查看匹配').click()
   await expect(page.getByRole('heading', { name: '校园导览图' })).toBeVisible()
   await page.locator('img.uploaded').evaluate((el) => el.decode())
-  if (process.env.FANDIT_TEST_JAR.includes('board-preview')) {
+  if (process.env.FANDIT_TEST_JAR?.includes('board-preview')) {
     await page.getByRole('link', { name: '我的发布' }).click()
     await page.getByText('校园导览图', { exact: true }).click()
     await page.getByText('编辑发布').click()
@@ -82,4 +66,50 @@ test('账号服务注册、修改资料、带图发布、改密和退出', async
   await expect(page).toHaveURL(/login/)
   await expect(page.getByLabel('用户名')).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test('云端识别须同意，失败保留手填，成功后由用户采纳', async ({ page }) => {
+  await page.route('**/api/health', (r) =>
+    r.fulfill({ json: { status: 'UP', identity: 'jwt', vision: 'deepseek' } })
+  )
+  const calls = []
+  await page.route('**/api/ai/suggestions', (route) => {
+    calls.push(route.request().postDataJSON())
+    return route.fulfill({
+      json:
+        calls.length === 1
+          ? { available: false }
+          : { available: true, suggestion: { title: '纸质地图', color: '绿色', categoryId: 3 } },
+    })
+  })
+  await page.goto('/register?next=/publish')
+  await page.getByLabel('用户名').fill('vision_' + Date.now())
+  await page.getByLabel('密码', { exact: true }).fill('test-only-12345')
+  await page.getByLabel('确认密码').fill('test-only-12345')
+  await page.getByText('注册并登录').click()
+  const title = page.getByLabel('物品标题')
+  await title.fill('原始标题')
+  await page.getByLabel('物品图片').setInputFiles('public/campus-map.jpg')
+  const button = page.getByRole('button', { name: 'AI 识别', exact: true })
+  page.once('dialog', (d) => d.dismiss())
+  await button.click()
+  expect(calls).toHaveLength(0)
+  page.on('dialog', (d) => d.accept())
+  await button.click()
+  await expect(page.getByRole('alert')).toContainText('手动填写')
+  await expect(title).toHaveValue('原始标题')
+  await button.click()
+  await expect(page.getByText('全部采纳')).toBeVisible()
+  await expect(title).toHaveValue('原始标题')
+  await page.getByText('全部采纳').click()
+  await expect(title).toHaveValue('原始标题')
+  await expect(page.getByLabel('颜色', { exact: true })).toHaveValue('绿色')
+  await page
+    .locator('p')
+    .filter({ hasText: '标题 ·' })
+    .getByRole('button', { name: '采纳' })
+    .click()
+  await expect(title).toHaveValue('纸质地图')
+  expect(calls).toHaveLength(2)
+  expect(calls[0]).toEqual({ consent: true, imageId: expect.any(String) })
 })

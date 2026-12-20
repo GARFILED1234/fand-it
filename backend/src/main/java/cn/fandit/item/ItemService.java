@@ -1,6 +1,7 @@
 package cn.fandit.item;
 
-import cn.fandit.user.DemoIdentity;
+import cn.fandit.file.ImageService;
+import cn.fandit.user.CurrentUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -8,12 +9,13 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @Service
 public class ItemService {
-    private final MatchAlerts alerts;
     private final ItemMapper items;
-    private final DemoIdentity actor;
+    private final CurrentUser actor;
 
-    public ItemService(ItemMapper items, DemoIdentity actor, MatchAlerts alerts) {
-        this.alerts=alerts;
+    private final ImageService images;
+
+    public ItemService(ItemMapper items, CurrentUser actor, ImageService images) {
+        this.images = images;
         this.items = items;
         this.actor = actor;
     }
@@ -27,8 +29,8 @@ public class ItemService {
     @Transactional
     public Item create(ItemDraft draft) {
         items.insert(actor.id(), draft);
-        Item created=get(items.insertedId());
-        alerts.notifyOwners(created);
-        return created;
+        long id = items.insertedId();
+        if (draft.imageId() != null) images.attach(draft.imageId(), id);
+        return get(id);
     }
 }

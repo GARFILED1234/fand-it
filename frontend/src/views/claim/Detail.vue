@@ -1,4 +1,5 @@
 <script setup>
+import { boardPreview, demo } from '../../api'
 import ExamplePhoto from '../../components/ExamplePhoto.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -7,13 +8,15 @@ import { locations, categories, states, actions } from '../../catalog'
 const path = '/items/'+useRoute().params.id
 const board=window.history.state?.board || '/'
 const loading=ref(true), matchError=ref('')
-const item = ref(), claim = ref(), matches = ref([]), proof = ref(''), error = ref(''), busy = ref(false)
+const item = ref(), claim = ref(), matches = ref([]), proof = ref(''), error = ref(''), notice = ref(''), busy = ref(false)
 const allowed = computed(() => actor.value && item.value ? actions(item.value,actor.value,claim.value) : [])
 const labels = {APPLY:'提交认领申请',APPROVE:'通过',REJECT:'驳回',RETURN:'确认已线下归还'}
 async function load() {
   loading.value=true
   error.value = ''
+  notice.value=''
   matchError.value=''
+  let ok=true
   try {
     const [record,suggestions,current] = await Promise.allSettled([api.get(path),api.get(path+'/matches'),actor.value ? api.get(path+'/claim') : null])
     if(record.status==='rejected') throw record.reason
@@ -22,8 +25,9 @@ async function load() {
     if(suggestions.status==='rejected') matchError.value='暂时无法获取匹配建议。'
     claim.value=current.value
     if(current.status==='rejected') throw current.reason
-  } catch(e) { error.value = e.message }
+  } catch(e) { error.value = e.message; ok=false }
   finally { loading.value=false }
+  return ok
 }
 async function act(action) {
   if(busy.value || loading.value || !allowed.value.includes(action)) return
@@ -32,7 +36,13 @@ async function act(action) {
     await api.post(path+'/claim',{action,proof:proof.value,claimId:claim.value?.id})
     proof.value = ''
     await load()
-  } catch(e) { error.value = e.message }
+  } catch(e) {
+    if (e.status===409) {
+      // 状态已被他人改变：只重新读取，不重放本次写请求。
+      const ok=await load()
+      if(ok) notice.value='状态已变化，已刷新为最新状态，请重新核对。'
+    } else error.value = e.message
+  }
   finally { busy.value = false }
 }
 onMounted(load)
@@ -42,11 +52,12 @@ onMounted(load)
     <RouterLink :to="board">{{board.startsWith('/mine')?'← 我的发布':'← 信息广场'}}</RouterLink>
     <p v-if="loading" role="status">正在核对物品状态…</p>
     <p v-if="error" role="alert">{{error}} <button @click="load">刷新</button></p>
+    <p v-if="notice" role="status" class="note">{{notice}}</p>
     <template v-if="item && !loading">
       <div><strong :class="item.kind">{{item.kind==='FOUND'?'招领':'寻物'}} · {{states[item.status]}}</strong>　{{displayName(item.ownerId)}} 发布</div>
       <h2>{{item.title}}</h2>
       <small v-if="item.preview">本地编辑预览 · 仅本标签页可见，匹配依据仍为原始记录。</small>
-      <RouterLink v-if="item.ownerId===actor && item.status==='OPEN'" :to="path+'/edit'">编辑发布 →</RouterLink>
+      <RouterLink v-if="(boardPreview || demo) && item.ownerId===actor && item.status==='OPEN'" :to="path+'/edit'">编辑发布 →</RouterLink>
       <RouterLink v-if="!actor && item.kind==='FOUND' && item.status==='OPEN'" :to="{path:'/login',query:{next:path}}">登录后认领 →</RouterLink>
       <ExamplePhoto :item="item" style="--photo-size:min(100%,260px)"/>
       <small>{{categories[item.categoryId]}}　/　{{item.color}}　/　{{locations[item.locationId]}}　/　{{item.eventDate}}</small>

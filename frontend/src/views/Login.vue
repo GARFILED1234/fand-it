@@ -3,20 +3,21 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, login, notice, demo, switchDemo } from '../api'
 import { names } from '../catalog'
-const route = useRoute()
-const router = useRouter()
-const register = route.path === '/register'
-const username = ref('')
-const password = ref('')
-const repeat = ref('')
-const error = ref('')
-const busy = ref(false)
+const route = useRoute(),
+  router = useRouter(),
+  register = route.path === '/register'
+const username = ref(''),
+  password = ref(''),
+  repeat = ref(''),
+  error = ref(''),
+  busy = ref(false)
 const target =
   typeof route.query.next === 'string' &&
-  /^\/(mine|messages|publish|account|items\/\d+(\/edit)?)(\?|$)/.test(route.query.next)
+  /^\/(mine|messages|publish|account|claims|admin(\/users)?|items\/\d+(\/edit)?)(\?|$)/.test(
+    route.query.next
+  )
     ? route.query.next
     : '/'
-
 async function submit() {
   if (busy.value) return
   error.value = ''
@@ -38,7 +39,6 @@ async function submit() {
     busy.value = false
   }
 }
-
 function enter(id) {
   switchDemo(id)
   notice.value = ''

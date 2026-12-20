@@ -1,6 +1,8 @@
+import { useAccount } from './session.js'
 import { test, expect } from '@playwright/test'
 
 test('校园选点与区域联动，提交数字 ID', async ({ page }, info) => {
+  await useAccount(page)
   await page.goto('/publish')
   const area = page.getByLabel('地点', { exact: true })
   const launch = page.getByRole('button', { name: '地图选点' })
@@ -39,6 +41,7 @@ test('校园选点与区域联动，提交数字 ID', async ({ page }, info) => 
 
 test('窄屏放大、取消和手动改选', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 770 })
+  await useAccount(page)
   await page.goto('/publish')
   const launch = page.getByRole('button', { name: '地图选点' })
   await launch.click()
@@ -54,6 +57,7 @@ test('窄屏放大、取消和手动改选', async ({ page }) => {
 })
 
 test('发布地点覆盖全图与校门，支持手选、搜索和草稿回显', async ({ page }) => {
+  await useAccount(page)
   await page.goto('/publish')
   const area = page.getByLabel('地点', { exact: true })
   await area.click()
@@ -69,6 +73,8 @@ test('发布地点覆盖全图与校门，支持手选、搜索和草稿回显',
   await area.click()
   await page.getByRole('option', { name: '三问园28斋', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('宿舍区')
+  // Isolate the legacy client-only edit preview from JWT writes.
+  await page.route('**/api/health', (r) => r.fulfill({ json: { identity: 'demo' } }))
   await page.goto('/items/1/edit')
   await area.click()
   await page.getByRole('option', { name: '兰园（学生二食堂）', exact: true }).click()

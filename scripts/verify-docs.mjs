@@ -22,6 +22,16 @@ const api = JSON.parse(raw)
 for(const [,name] of raw.matchAll(/"\$ref":\s*"#\/components\/schemas\/(\w+)"/g)) {
   assert(Object.hasOwn(api.components.schemas,name),name)
 }
-const operations = Object.values(api.paths).flatMap(path=>Object.keys(path).filter(k=>['post','get'].includes(k)))
-assert.equal(operations.length,8)
+const operations = Object.values(api.paths).flatMap(path=>Object.keys(path).filter(k=>['post','get','put','delete'].includes(k)))
+assert.equal(operations.length,25)
+for (const [path,method] of [
+  ['/ai/suggestions','post'], ['/users/me','get'], ['/users/me','put'], ['/users/me/password','put'],
+  ['/admin/users','get'], ['/admin/users/{id}','get'],
+  ['/admin/users/{id}/status','put'], ['/admin/users/{id}/logs','get'],
+  ['/files/upload','post'], ['/files/{id}','get'], ['/files/{id}','delete'],
+  ['/auth/me','get'], ['/auth/logout','post'], ['/admin/me','get'], ['/messages','get'],
+  ['/items/{id}/claim','get'], ['/items/{id}/claim','post'], ['/items','post']
+]) {
+  assert.deepEqual(api.paths[path][method].security,[{BearerAuth:[]}])
+}
 console.log(files.length+' Markdown files, '+links+' links, '+operations.length+' operations; references OK')
