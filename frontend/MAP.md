@@ -24,16 +24,8 @@
 - 角标是该区域全部记录数，筛选只改变高亮和列表。
 - 精细区域 regionId 与原发布页六类 locationId 独立。没有修改后端接口或数据库。地图图源为用户提供的天津大学北洋园校区导览图，原图标注天津大学、天外天。
 
-## 素材维护
+## 素材与构建
 
-public/lost-photos.png 为 AI 生成的物品示例图集，ExamplePhoto.vue 按名称和示例标识显示。新发布内容不会冒用示例图。工具 tools/trace-map.py 仅用于从指定的原始 PNG 再提取路径，普通运行不需要 Python。若重新生成，在 frontend 下使用 Python 3.12、Pillow、NumPy 和 opencv-python-headless 5.1.0.95。不同原图或工具版本可能导致连通分量编号变化，替换文件前应逐区核对。
+public/lost-photos.png 为 AI 生成的物品示例图集，ExamplePhoto.vue 按名称和示例标识显示。新发布内容不会冒用示例图。
 
-
-
-## 原图配准与复查
-
-在 frontend 目录执行 python tools/trace-map.py。程序核对 src/assets/beiyangyuan.png 的 SHA-256 后，从原图左上角 (1060, 748) 起读取 7520 × 5272 像素。两个页面均以 1880 × 1318 为统一视口，每个 SVG 单位对应原图 4 像素。仅悬浮动画临时放大区域，移开后恢复。
-
-- tools/geometry-check.json 每行记录图层 ID、提取后像素数、矢量边界回填与提取掩码的差异像素数。该检查包含修补后的区域。
-- tools/source-check.json 按从上到下、从左到右记录九种偏移的同色像素重合数，横纵偏移分别取 -1、0、1 个原图像素。第 5 项是当前坐标。它衡量局部配准，不能验证每一处缺失的轮廓。
-- 校内陆地填平建筑底部，路名和校门文字独立排版，部分道路被字标遮挡的位置按邻接边界补齐。左下津港快速路沿用原图像素。西北缩略图、东北指北针及右侧图框遮挡的路段按可见路缘延伸，属于示意补绘。tools/geometry.py 中的 repair_outer_roads 检查六条跨越断点的采样线。
+底图与建筑轮廓已生成。Vite 使用 tools/contours.mjs 编译 src/data/campusContours.json，构建和运行均无需 Python 或 OpenCV。调整建筑轮廓后运行 npm test 和 npm run build，复查建筑与底图的配准。
