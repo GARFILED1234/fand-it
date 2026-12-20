@@ -22,9 +22,11 @@ const api = JSON.parse(raw)
 for(const [,name] of raw.matchAll(/"\$ref":\s*"#\/components\/schemas\/(\w+)"/g)) {
   assert(Object.hasOwn(api.components.schemas,name),name)
 }
-const operations = Object.values(api.paths).flatMap(path=>Object.keys(path).filter(k=>['post','get','put','delete'].includes(k)))
-assert.equal(operations.length,25)
+const operations = Object.values(api.paths).flatMap(path=>Object.keys(path).filter(k=>['post','get','put','patch','delete'].includes(k)))
+assert.equal(operations.length,31)
 for (const [path,method] of [
+  ['/items/{id}','patch'], ['/my/claims','get'], ['/admin/posts','get'], ['/admin/posts/{id}','put'],
+  ['/admin/moderation','get'], ['/admin/stats','get'],
   ['/ai/suggestions','post'], ['/users/me','get'], ['/users/me','put'], ['/users/me/password','put'],
   ['/admin/users','get'], ['/admin/users/{id}','get'],
   ['/admin/users/{id}/status','put'], ['/admin/users/{id}/logs','get'],
