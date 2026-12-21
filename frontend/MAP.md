@@ -12,14 +12,14 @@
 
 底图仅绘制陆地、固定水系、路网与路名、校门。中心水系、环校河、明德北道不参与交互。两处页面的建筑均由 SVG 轮廓绘制。地图只展示可定位的广场帖子。
 
-- 从导航进入 /map，读取 Spring Boot 的 /api/items。仅定位可识别的【建筑名】或唯一对应图书馆、综合体育馆的区域。校门和未指定楼号的教学楼等帖子仍可在广场查找。选中列表记录后可打开详情。重新进入地图时刷新数据。
+- 从导航进入 /map，读取 Spring Boot 的 /api/items。仅定位可识别的【建筑名】或唯一对应图书馆、综合体育馆的区域。校门和未指定楼号的教学楼等帖子仍可在广场查找。点击列表卡片直接打开对应物品详情。重新进入地图时刷新数据。
 - 选择建筑后点击「发布到广场」进入正式表单。读取和发布帖子需要启动后端。
 - 项目整体验收使用仓库根目录的启动脚本与 npm run e2e（需要打包后的后端及本机 Edge）。
 
-- src/views/CampusMapPage.vue 管理地图、筛选条件、预览、发布和列表联动。
+- src/views/CampusMapPage.vue 管理地图、筛选条件、区域概况、发布和列表联动。
 - src/components/CampusMap.vue 使用 public/campus-base.svg 作为底图，沿用原图 public/campus-map.jpg 的 1880 × 1318 像素坐标。点击透明热点，实际响应范围不会随放大抖动。鼠标左键按住拖动，滚轮围绕指针缩放，左上角按钮调整比例或复位。
-- src/components/RegionZoomPreview.vue 根据路径包围盒生成正方形局部视窗。
-- src/components/LostFoundList.vue 按时间倒序展示，点选记录定位并查看详情。
+- src/components/RegionSummary.vue 显示悬浮或选中区域的名称、类型和信息数量。
+- src/components/LostFoundList.vue 按时间倒序展示，点击整张卡片直达物品详情。
 - src/data/campusContours.json 保存 108 个区域的多环轮廓。src/data/campusBlocks.js 负责命名、统计、区域分类。新增空区域可以直接发布。轮廓从高清 PNG 的色块提取，按 JPG 坐标对齐。文字遮挡、相连建筑拆分及压缩会产生局部偏差。
 - 角标是该区域全部记录数，筛选只改变高亮和列表。
 - 精细区域 regionId 与原发布页六类 locationId 独立。没有修改后端接口或数据库。地图图源为用户提供的天津大学北洋园校区导览图，原图标注天津大学、天外天。

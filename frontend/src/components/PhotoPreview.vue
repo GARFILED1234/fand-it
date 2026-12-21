@@ -122,8 +122,13 @@ async function recognize(){
   <div class="photo-box" :class="{over:drag}" @dragover.prevent="drag=true" @dragleave="drag=false" @drop.prevent="choose">
     <img v-if="url" :src="url" alt="物品本地预览">
     <div>
-      <label class="file"><ImagePlus :size="19"/>{{url?'更换图片':'选择图片'}}<input type="file" aria-label="物品图片" accept="image/png,image/jpeg,image/webp" @change="choose"></label>
-      <small>支持拖放 JPG、PNG、WebP，最大 5 MB。{{demo?'演示模式仅在本地预览。':'选择后上传，请遮挡个人信息。'}}</small>
+      <label class="file">
+        <ImagePlus :size="19"/>{{url?'更换图片':'选择图片'}}
+        <input type="file" aria-label="物品图片" aria-describedby="photo-privacy"
+          accept="image/png,image/jpeg,image/webp" @change="choose">
+      </label>
+      <small>支持拖放 JPG、PNG、WebP，最大 5 MB。{{demo?'演示模式仅在本地预览。':'选择或拖入图片后将立即上传。'}}</small>
+      <small id="photo-privacy">上传前请遮挡人脸、联系方式和证件信息。</small>
       <small v-if="uploading" role="status">正在处理图片…</small>
       <small v-else-if="remote">已上传，发布时附带此图</small>
       <button v-if="url && !uploading" type="button" :disabled="reading" @click="recognize"><span v-if="reading" class="spin"></span>{{reading?'识别中…':mock?'AI 识别演示':'AI 识别'}}</button>

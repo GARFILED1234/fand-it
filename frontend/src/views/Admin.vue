@@ -6,6 +6,8 @@ import {states} from '../catalog'
 import AsyncState from '../components/AsyncState.vue'
 import Dropdown from '../components/Dropdown.vue'
 const tabs={stats:'后台统计',users:'用户管理',posts:'违规内容管理',moderation:'处理记录'}
+// 撤销申请审核暂未启用，待组内确认后与申请入口一同开放。
+// tabs.withdrawals = '撤销申请'
 const counts={lost:'寻物发布',found:'招领发布',returned:'已归还',pending:'待审核',approved:'待归还',hidden:'已下架'}
 const actions={ITEM_HIDE:'下架帖子',ITEM_RESTORE:'恢复帖子',USER_ENABLE:'启用用户',USER_DISABLE:'停用用户'}
 const tab=ref('stats'),page=ref(1),query=ref(''),filter=ref('全部帖子')

@@ -1,19 +1,13 @@
 <script setup>
 import ExamplePhoto from './ExamplePhoto.vue'
 import { Shirt, Headphones, Umbrella, BookOpen, MapPin, Package } from 'lucide-vue-next'
-defineProps({ items: Array, active: [String, Number] })
-defineEmits(['choose'])
+defineProps({ items: Array })
 const icons = { 数码产品: Headphones, 生活用品: Umbrella, 书籍文具: BookOpen, 衣物配饰: Shirt }
 </script>
 <template>
   <div class="feed">
     <p v-if="!items.length">未找到相关信息，请换个关键词或取消筛选。</p>
-    <button
-      v-for="i in items"
-      :key="i.id"
-      :class="{ current: active === i.id }"
-      @click="$emit('choose', i)"
-    >
+    <RouterLink v-for="i in items" :key="i.id" :to="'/items/' + i.id" class="item-link">
       <ExamplePhoto :item="i">
         <span class="symbol"><component :is="icons[i.category] || Package" :size="19" /></span>
       </ExamplePhoto>
@@ -25,7 +19,7 @@ const icons = { 数码产品: Headphones, 生活用品: Umbrella, 书籍文具: 
         <small><MapPin :size="12" /> {{ i.region }} · {{ i.place }}</small>
         <small>{{ i.kind }} · {{ i.category }} · {{ i.time.replace('T', ' ') }}</small>
       </span>
-    </button>
+    </RouterLink>
   </div>
 </template>
 <style scoped>
@@ -34,7 +28,9 @@ const icons = { 数码产品: Headphones, 生活用品: Umbrella, 书籍文具: 
   overflow: auto;
   scrollbar-width: thin;
 }
-button {
+.item-link {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   gap: 10px;
   text-align: left;
@@ -44,8 +40,8 @@ button {
   border-radius: 0;
   padding: 14px 6px;
 }
-button:hover,
-.current {
+.item-link:hover,
+.item-link:focus-visible {
   background: #f1faf6;
   border-radius: 10px;
 }

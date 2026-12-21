@@ -79,6 +79,9 @@ test('上传失败保留文字、替换与移除、发布后游客可看照片',
   const title = page.getByLabel('物品标题')
   await title.fill('有照片的水杯')
   const picker = page.getByLabel('物品图片')
+  const privacy = '上传前请遮挡人脸、联系方式和证件信息。'
+  await expect(page.getByText(privacy)).toBeVisible()
+  await expect(picker).toHaveAccessibleDescription(privacy)
   const preview = page.getByRole('img', { name: '物品本地预览' })
   await picker.setInputFiles({
     name: 'broken.png',

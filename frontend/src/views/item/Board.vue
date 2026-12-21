@@ -13,6 +13,7 @@ import {
   Package,
   Umbrella,
   ArrowUpRight,
+  Pencil,
 } from 'lucide-vue-next'
 import AsyncState from '../../components/AsyncState.vue'
 import { fetchItems, actor, displayName, previewEdit } from '../../api'
@@ -225,11 +226,12 @@ function selectKind(key) {
         </RouterLink>
         <RouterLink
           class="edit"
-          v-if="mine && item.status === 'OPEN'"
+          v-if="actor && item.ownerId === actor && item.status === 'OPEN'"
           :to="'/items/' + item.id + '/edit'"
           :aria-label="'编辑 ' + item.title"
-          >编辑</RouterLink
         >
+          <Pencil :size="14" aria-hidden="true" />编辑
+        </RouterLink>
       </article>
     </section>
     <div v-if="results.length" class="pagination row">
@@ -259,12 +261,20 @@ function selectKind(key) {
 }
 .edit {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #146d58;
   top: 6px;
   right: 10px;
   font-size: 13px;
   padding: 4px 9px;
   background: #edf7f4;
   border-radius: 8px;
+}
+.edit:hover,
+.edit:focus-visible {
+  background: #d7efe6;
 }
 .summary,
 .pagination {

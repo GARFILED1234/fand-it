@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { fetchItems, previewEdit } from '../api'
 import { categories as boardCategories, states } from '../catalog'
 import { Search, Plus, X, MapPinCheck } from 'lucide-vue-next'
@@ -7,7 +7,7 @@ import { createBlocks } from '../data/campusBlocks'
 import { findPlace } from '../campus'
 import CampusMap from '../components/CampusMap.vue'
 import LostFoundList from '../components/LostFoundList.vue'
-import RegionZoomPreview from '../components/RegionZoomPreview.vue'
+import RegionSummary from '../components/RegionSummary.vue'
 
 const categories = boardCategories.slice(1)
 const blocks = ref(createBlocks())
@@ -18,8 +18,6 @@ const keyword = ref('')
 const category = ref('')
 const selected = ref(null)
 const hover = ref(null)
-const active = ref('')
-const map = ref()
 const list = ref()
 const results = computed(() => {
   const q = keyword.value.trim().toLowerCase()
@@ -38,7 +36,7 @@ const matches = computed(() =>
 const visible = computed(() =>
   selected.value ? results.value.filter((i) => i.regionId === selected.value.id) : results.value
 )
-const preview = computed(
+const summaryBlock = computed(
   () =>
     hover.value || selected.value || blocks.value.find((b) => b.id === results.value[0]?.regionId)
 )
@@ -83,7 +81,6 @@ async function refresh() {
 onMounted(refresh)
 
 function resetList() {
-  active.value = ''
   if (list.value) list.value.scrollTop = 0
 }
 
@@ -96,18 +93,6 @@ function filter() {
   selected.value = null
   hover.value = null
   resetList()
-}
-
-function locate(item) {
-  active.value = item.id
-  selected.value = blocks.value.find((b) => b.id === item.regionId)
-  map.value.locate(selected.value)
-  nextTick(() => {
-    const row = list.value.querySelector('.current')
-    if (row)
-      list.value.scrollTop +=
-        row.getBoundingClientRect().top - list.value.getBoundingClientRect().top
-  })
 }
 
 function selectCategory(c) {
@@ -151,7 +136,6 @@ function selectCategory(c) {
     </div>
     <div class="layout">
       <CampusMap
-        ref="map"
         :blocks="blocks"
         :hover="hover"
         :matches="matches"
@@ -160,11 +144,10 @@ function selectCategory(c) {
         @pick="pick"
       />
       <aside>
-        <RegionZoomPreview v-if="preview" :block="preview" />
+        <RegionSummary v-if="summaryBlock" :block="summaryBlock" />
         <div class="list-title">
           <b>{{ selected?.name || '全部区域' }}</b
           ><small aria-live="polite">{{ visible.length }} 条</small>
-          <RouterLink v-if="active" :to="'/items/' + active">查看详情 ↗</RouterLink>
           <button v-if="selected" aria-label="取消区域筛选" @click="pick(null)">
             <X :size="15" />
           </button>
@@ -172,7 +155,7 @@ function selectCategory(c) {
         <p v-if="loading" role="status">正在加载广场帖子…</p>
         <p v-else-if="failure" role="alert">{{ failure }} <button @click="refresh">重试</button></p>
         <div v-else class="items" ref="list">
-          <LostFoundList :items="visible" :active="active" @choose="locate" />
+          <LostFoundList :items="visible" />
         </div>
       </aside>
     </div>

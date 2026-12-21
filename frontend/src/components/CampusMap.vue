@@ -13,9 +13,6 @@ const pane = ref()
 const size = ref(1340)
 const zoom = ref(1)
 const tip = ref(null)
-const latest = computed(() =>
-  props.hover?.items.reduce((a, b) => (!a || a.time < b.time ? b : a), null)
-)
 const dim = (b) => !props.hover && !props.selected && props.matches && !props.matches.has(b.id)
 const dragging = ref(false)
 let start = null
@@ -103,13 +100,6 @@ async function resize(factor = 1, reset = false, anchorX, anchorY) {
   else el.scrollTo({ left: x * size.value - u, top: y * size.value - v, behavior: 'instant' })
 }
 
-async function locate(b) {
-  leave()
-  if (zoom.value < 1) await resize(1)
-  center(b.labelX, b.labelY, 'smooth')
-  pane.value.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-}
-defineExpose({ locate })
 let observer
 onMounted(() => {
   observer = new ResizeObserver(() => resize(zoom.value, true))
@@ -208,8 +198,6 @@ onBeforeUnmount(() => observer.disconnect())
       <div v-if="hover && tip" class="map-tip" :style="tip">
         <b>{{ hover.name }}</b>
         <div>寻找中 {{ hover.lostCount }}　已归还 {{ hover.foundCount }}</div>
-        <div v-if="latest" class="latest">最新 · {{ latest.kind }} · {{ latest.name }}</div>
-        <div v-else class="latest">暂无失物招领信息</div>
       </div>
     </Teleport>
   </div>
@@ -329,8 +317,8 @@ text {
   pointer-events: none;
   z-index: 50;
   width: 222px;
-  background: #103d36;
-  color: white;
+  background: white;
+  color: #103d36;
   box-shadow: 0 6px 22px #143c3233;
   padding: 14px 16px;
   border-radius: 13px;
@@ -338,14 +326,6 @@ text {
 }
 .map-tip b {
   font-size: 16px;
-}
-.latest {
-  border-top: 1px solid #ffffff42;
-  margin-top: 8px;
-  padding-top: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 @media (max-width: 800px) {
   .map-pane {

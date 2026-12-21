@@ -271,6 +271,11 @@ async function submit() {
       </button>
     </div>
   </form>
+  <!-- 撤销申请尚未纳入组内需求，待审核接口确认后再启用。
+  <button v-if="editing && record && !demo" type="button" @click="requestWithdrawal">
+    向管理员申请撤销
+  </button>
+  -->
 </template>
 <style scoped>
 fieldset {
