@@ -3,16 +3,30 @@ server:
   port: ${SERVER_PORT:8080}
   error:
     include-message: never
+
 spring:
   application:
     name: fandit-api
+
   profiles:
     default: demo
+
   sql:
     init:
       mode: never
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+
   global-config:
     banner: false
+
+fandit:
+  files:
+    storage-dir: ${FANDIT_UPLOAD_DIR:./uploads}
