@@ -27,6 +27,30 @@ class FeatureSuggestionSanitizerTest {
     }
 
     @Test
+    void rejectsCategoryOutsideSupportedRange() {
+        var tooLarge = FeatureSuggestionSanitizer.sanitize(
+                new FeatureExtractor.Suggestion("耳机", null, null, 6));
+
+        var negative = FeatureSuggestionSanitizer.sanitize(
+                new FeatureExtractor.Suggestion("耳机", null, null, -1));
+
+        assertTrue(tooLarge.isPresent());
+        assertNull(tooLarge.get().categoryId());
+
+        assertTrue(negative.isPresent());
+        assertNull(negative.get().categoryId());
+    }
+
+    @Test
+    void acceptsMaximumSupportedCategory() {
+        var result = FeatureSuggestionSanitizer.sanitize(
+                new FeatureExtractor.Suggestion("物品", null, null, 5));
+
+        assertTrue(result.isPresent());
+        assertEquals(5, result.get().categoryId());
+    }
+
+    @Test
     void rejectsNullSuggestion() {
         assertTrue(FeatureSuggestionSanitizer.sanitize(null).isEmpty());
     }

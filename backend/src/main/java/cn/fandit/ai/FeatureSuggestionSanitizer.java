@@ -10,6 +10,8 @@ public final class FeatureSuggestionSanitizer {
     private static final int TITLE_MAX = 60;
     private static final int COLOR_MAX = 20;
     private static final int DESCRIPTION_MAX = 300;
+    private static final int MIN_CATEGORY_ID = 1;
+    private static final int MAX_CATEGORY_ID = 5;
 
     private FeatureSuggestionSanitizer() {}
 
@@ -22,7 +24,10 @@ public final class FeatureSuggestionSanitizer {
         String title = clean(raw.title(), TITLE_MAX);
         String color = clean(raw.color(), COLOR_MAX);
         String description = clean(raw.description(), DESCRIPTION_MAX);
-        Integer categoryId = raw.categoryId() != null && raw.categoryId() > 0
+
+        Integer categoryId = raw.categoryId() != null
+                && raw.categoryId() >= MIN_CATEGORY_ID
+                && raw.categoryId() <= MAX_CATEGORY_ID
                 ? raw.categoryId() : null;
 
         if (title == null && color == null && description == null && categoryId == null) {
