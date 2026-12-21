@@ -7,8 +7,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import java.util.Map;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 class ApiErrors {
@@ -17,13 +15,7 @@ class ApiErrors {
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
     }
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
-    Map<String,String> tooLarge() {
-        return Map.of("message", "图片不能超过 5 MB");
-    }
-
-    @ExceptionHandler({MissingServletRequestPartException.class, MethodArgumentNotValidException.class, MethodArgumentTypeMismatchException.class,
+    @ExceptionHandler({MethodArgumentNotValidException.class, MethodArgumentTypeMismatchException.class,
             HttpMessageNotReadableException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     Map<String,String> invalid() {

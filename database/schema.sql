@@ -1,19 +1,11 @@
 -- FandIt v0.1. Run once in an EMPTY development schema, UTF-8, InnoDB on MySQL.
 CREATE TABLE app_user (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  username VARCHAR(32) UNIQUE,
   nickname VARCHAR(40) NOT NULL,
   password_hash VARCHAR(255),
   role_code VARCHAR(16) NOT NULL DEFAULT 'USER',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE TABLE auth_session (
-  token_id CHAR(36) PRIMARY KEY,
-  user_id BIGINT NOT NULL,
-  expires_at BIGINT NOT NULL,
-  FOREIGN KEY (user_id) REFERENCES app_user(id)
-);
-CREATE INDEX idx_auth_expiry ON auth_session(expires_at);
 CREATE TABLE category (id INT PRIMARY KEY, name VARCHAR(32) UNIQUE NOT NULL);
 CREATE TABLE location (id INT PRIMARY KEY, name VARCHAR(48) UNIQUE NOT NULL);
 
@@ -36,14 +28,10 @@ CREATE TABLE item (
 CREATE INDEX idx_item_candidates ON item(kind, status, category_id, event_date);
 CREATE TABLE item_image (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
-  item_id BIGINT UNIQUE,
-  uploader_id BIGINT NOT NULL,
-  storage_key CHAR(36) NOT NULL UNIQUE,
-  uploaded_at BIGINT NOT NULL,
-  FOREIGN KEY (uploader_id) REFERENCES app_user(id),
+  item_id BIGINT NOT NULL,
+  storage_key VARCHAR(255) NOT NULL,
   FOREIGN KEY (item_id) REFERENCES item(id)
 );
-CREATE INDEX idx_image_expiry ON item_image(item_id, uploaded_at);
 CREATE TABLE claim (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   item_id BIGINT NOT NULL,

@@ -1,52 +1,40 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { MapPinCheck, Plus, Mail } from 'lucide-vue-next'
-import { user, authOpen, restore, logout } from './api'
-import Login from './views/Login.vue'
-
-const route = useRoute(), router = useRouter()
-const ready = ref(false), busy = ref(false), error = ref('')
-const restricted = computed(() => ['/publish', '/messages'].includes(route.path))
-onMounted(async () => {
-  try { await restore() }
-  catch (e) { error.value = e.message }
-  finally { ready.value = true }
-})
-async function signOut() {
-  busy.value = true
-  try {
-    await logout()
-    error.value = ''
-    await router.replace('/')
-  } catch (e) { error.value = '退出未确认，请重试。' + e.message }
-  finally { busy.value = false }
-}
-function closeLogin() {
-  authOpen.value = false
-  if (restricted.value) router.replace('/')
-}
+import Dropdown from './components/Dropdown.vue'
+import AsyncState from './components/AsyncState.vue'
+import { MapPinCheck, Plus, Mail, Map, UserRound, LayoutGrid } from 'lucide-vue-next'
+import { actor, user, demo, switchDemo } from './api'
+import { names } from './catalog'
 </script>
 <template>
-  <header><nav class="wrap">
-    <RouterLink class="brand" to="/" @click="authOpen=false"><MapPinCheck :size="30"/>寻迹 <small>FandIt</small></RouterLink>
-    <template v-if="user">
-      <RouterLink class="mail" to="/messages"><Mail :size="18"/>消息</RouterLink>
-      <span class="nickname">{{ user.nickname }}</span>
-      <button :disabled="busy" @click="signOut">退出</button>
-    </template>
-    <button v-else-if="ready" @click="authOpen=true">登录</button>
-    <RouterLink class="btn" to="/publish"><Plus :size="17"/>发布</RouterLink>
-  </nav></header>
-  <main class="wrap">
-    <p v-if="error" role="alert">{{error}}</p>
-    <p v-if="!ready">正在检查登录状态…</p>
-    <Login v-else-if="!user && (authOpen || restricted)" @close="closeLogin" @success="error=''" />
-    <RouterView v-else :key="$route.fullPath + ':' + user?.id"/>
-  </main>
-  <footer class="wrap">寻迹 · 校园失物招领　/　本地开发，请使用虚构资料及专用测试密码。</footer>
+  <RouterView v-if="$route.path === '/map'"/>
+  <template v-else>
+    <header><nav class="wrap" aria-label="主导航">
+      <RouterLink class="brand" to="/"><MapPinCheck :size="30"/>寻迹 <small>FandIt</small></RouterLink>
+      <div class="links">
+        <RouterLink to="/"><LayoutGrid/>信息广场</RouterLink>
+        <RouterLink to="/map"><Map/>校园地图</RouterLink>
+        <RouterLink to="/mine"><UserRound/>我的发布</RouterLink>
+        <RouterLink to="/claims">我的认领</RouterLink>
+        <RouterLink v-if="user?.role==='ADMIN'" to="/admin">管理后台</RouterLink>
+        <RouterLink to="/messages"><Mail/>消息</RouterLink>
+      </div>
+      <RouterLink v-if="actor" to="/account" class="account" title="个人中心" aria-label="个人中心"><UserRound :size="18"/><span>个人中心</span></RouterLink>
+      <RouterLink v-else to="/login">登录</RouterLink>
+      <Dropdown v-if="demo && actor" label="演示身份" :model-value="actor" @change="switchDemo" :options="names.slice(1).map((name,i)=>({id:i+1,name:'演示 · '+name}))"/>
+      <RouterLink class="btn" to="/publish"><Plus :size="17"/>发布</RouterLink>
+    </nav></header>
+    <main class="wrap">
+      <AsyncState v-if="!$route.matched.length" loading style="margin-top:30px"/>
+      <RouterView v-else-if="!$route.meta.login || actor" :key="$route.path + ':' + actor"/>
+    </main>
+    <footer class="wrap">寻迹 · 天津大学北洋园校区　/　{{demo?'演示身份可切换，请勿填写真实个人信息。':'请通过站内消息核对物品特征。'}}</footer>
+  </template>
 </template>
 <style scoped>
-.nickname { max-width:10em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-@media(max-width:620px) { .nickname {display:none} }
+.links{flex-wrap:wrap;row-gap:0}
+@media(max-width:1120px){.links{column-gap:10px}.links svg{display:none}}
+.account{display:flex;align-items:center;gap:5px;white-space:nowrap}
+@media(max-width:1140px){.account span{display:none}}
+@media(min-width:801px) and (max-width:940px){.links{gap:9px;font-size:13px}.brand small{display:none}nav{gap:6px}}
+@media(max-width:380px){nav .dropdown{max-width:95px}.brand{font-size:16px}}
 </style>

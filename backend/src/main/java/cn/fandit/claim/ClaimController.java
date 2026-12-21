@@ -2,7 +2,7 @@ package cn.fandit.claim;
 
 import cn.fandit.item.*;
 import cn.fandit.message.Inbox;
-import cn.fandit.user.CurrentUser;
+import cn.fandit.user.DemoIdentity;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,11 +16,11 @@ import static org.springframework.http.HttpStatus.*;
 public class ClaimController {
     private final ItemService service;
     private final ItemMapper items;
-    private final CurrentUser actor;
+    private final DemoIdentity actor;
     private final JdbcTemplate db;
     private final Inbox inbox;
 
-    public ClaimController(ItemService service, ItemMapper items, CurrentUser actor, JdbcTemplate db, Inbox inbox) {
+    public ClaimController(ItemService service, ItemMapper items, DemoIdentity actor, JdbcTemplate db, Inbox inbox) {
         this.service = service;
         this.items = items;
         this.actor = actor;

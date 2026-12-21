@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "FandIt 认证与图片 API",
-    "version": "0.2.0-images"
+    "title": "FandIt 本地演示 API",
+    "version": "0.1.0"
   },
   "servers": [
     {
@@ -99,7 +99,7 @@
         "summary": "发布物品",
         "security": [
           {
-            "BearerAuth": []
+            "DemoUser": []
           }
         ],
         "requestBody": {
@@ -231,7 +231,7 @@
         "summary": "活动申请",
         "security": [
           {
-            "BearerAuth": []
+            "DemoUser": []
           }
         ],
         "responses": {
@@ -261,7 +261,7 @@
         "summary": "提交或审核申请、确认归还",
         "security": [
           {
-            "BearerAuth": []
+            "DemoUser": []
           }
         ],
         "requestBody": {
@@ -303,7 +303,7 @@
         "summary": "最近 50 条通知",
         "security": [
           {
-            "BearerAuth": []
+            "DemoUser": []
           }
         ],
         "responses": {
@@ -332,334 +332,15 @@
           }
         }
       }
-    },
-    "/auth/register": {
-      "post": {
-        "summary": "注册普通账号",
-        "responses": {
-          "201": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Credentials"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/login": {
-      "post": {
-        "summary": "登录",
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Login"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Credentials"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/me": {
-      "get": {
-        "summary": "当前账号",
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "summary": "撤销当前会话",
-        "responses": {
-          "204": {
-            "description": "成功"
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
-    "/admin/me": {
-      "get": {
-        "summary": "管理员权限检查",
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
-    "/files/upload": {
-      "post": {
-        "summary": "上传本人草稿图片，JPG/PNG/WebP，限 5 MB",
-        "responses": {
-          "201": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Upload"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/files/{id}": {
-      "parameters": [
-        {
-          "name": "id",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "in": "path"
-        }
-      ],
-      "get": {
-        "summary": "读取本人的图片",
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      },
-      "delete": {
-        "summary": "删除本人未绑定图片",
-        "responses": {
-          "204": {
-            "description": "成功"
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
-    "/items/{id}/image": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      ],
-      "get": {
-        "summary": "按物品编号读取已发布图片",
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "业务错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
     "securitySchemes": {
-      "BearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
+      "DemoUser": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Demo-User",
+        "description": "仅本地演示，填入 1、2 或 3"
       }
     },
     "schemas": {
@@ -710,12 +391,6 @@
           "eventDate": {
             "type": "string",
             "format": "date"
-          },
-          "imageId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "本人未绑定且未过期的图片 ID，纯文字帖省略"
           }
         }
       },
@@ -731,8 +406,7 @@
           "eventDate",
           "id",
           "ownerId",
-          "status",
-          "hasImage"
+          "status"
         ],
         "properties": {
           "kind": {
@@ -787,10 +461,6 @@
               "APPROVED",
               "RETURNED"
             ]
-          },
-          "hasImage": {
-            "type": "boolean",
-            "description": "为真时使用 GET /items/{id}/image 获取公开图片"
           }
         }
       },
@@ -940,90 +610,6 @@
           },
           "matcher": {
             "type": "string"
-          }
-        }
-      },
-      "Credentials": {
-        "type": "object",
-        "required": [
-          "username",
-          "password"
-        ],
-        "properties": {
-          "username": {
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9_]{3,32}$"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 128,
-            "writeOnly": true
-          }
-        }
-      },
-      "Profile": {
-        "type": "object",
-        "required": [
-          "id",
-          "username",
-          "nickname",
-          "role"
-        ],
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "username": {
-            "type": "string"
-          },
-          "nickname": {
-            "type": "string"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "USER",
-              "ADMIN"
-            ]
-          }
-        }
-      },
-      "Login": {
-        "type": "object",
-        "required": [
-          "token",
-          "expiresAt",
-          "user"
-        ],
-        "properties": {
-          "token": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "user": {
-            "$ref": "#/components/schemas/Profile"
-          }
-        }
-      },
-      "Upload": {
-        "type": "object",
-        "required": [
-          "id",
-          "expiresAt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       }

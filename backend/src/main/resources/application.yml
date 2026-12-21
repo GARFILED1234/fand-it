@@ -4,10 +4,6 @@ server:
   error:
     include-message: never
 spring:
-  servlet:
-    multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
   application:
     name: fandit-api
   profiles:

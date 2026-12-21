@@ -1,120 +1,421 @@
+
 <script setup>
-import { reactive, ref, onBeforeUnmount } from 'vue'
-import { ImagePlus } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import 'element-plus/es/components/message/style/css'
-import { api } from '../../api'
-import { categories, locations } from '../../catalog'
-const router = useRouter()
+import Dropdown from '../../components/Dropdown.vue'
+import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import AsyncState from '../../components/AsyncState.vue'
+import { api, actor, demo, displayName, saveEdit, previewEdit } from '../../api'
+import { categories } from '../../catalog'
+import { buildings, findPlace } from '../../campus'
+import CampusPicker from '../../components/CampusPicker.vue'
+import PhotoPreview from '../../components/PhotoPreview.vue'
+
+const router = useRouter(), route = useRoute()
+const editing = route.params.id
+const confirm = ref(), photo = ref(), photoBusy = ref(false), record = ref(), loadError = ref('')
+const key = 'fandit:draft:' + (demo.value ? 'demo:' : 'jwt:') + actor.value
 const today = new Date().toLocaleDateString('sv-SE')
-const draft = reactive({kind:'LOST',title:'',categoryId:1,locationId:1,color:'',eventDate:today,description:''})
-const busy = ref(false), error = ref('')
-const picker = ref(null), photo = ref(null), uploading = ref(false), photoError = ref('')
-let disposed = false
 
-function discard(id) {
-  // A closed tab or an expired login may interrupt deletion. The server also expires abandoned drafts.
-  api.delete('/files/' + id).catch(() => {})
-}
-function clearPhoto() {
-  if (photo.value) {
-    URL.revokeObjectURL(photo.value.url)
-    discard(photo.value.id)
-    photo.value = null
-  }
-  photoError.value = ''
+const blank = {
+  kind: 'LOST',
+  title: '',
+  categoryId: 1,
+  locationId: 1,
+  color: '',
+  eventDate: today,
+  description: '',
+  building: ''
 }
 
-async function selectPhoto(event) {
-  const file = event.target.files[0]
-  event.target.value = ''
-  if (!file || uploading.value || busy.value) return
-  photoError.value = ''
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
-    photoError.value = '请选择 JPG、PNG 或 WebP 图片'
-    return
-  }
-  if (file.size > 5 * 1024 * 1024 || !file.size) {
-    photoError.value = '图片不能为空或超过 5 MB'
-    return
-  }
-  uploading.value = true
-  const form = new FormData()
-  form.append('file', file)
-  let next
+const draft = reactive({ ...blank })
+const busy = ref(false), error = ref(''), notice = ref(''), photoKey = ref(0)
+
+// 暂存 AI 识别结果，等待用户确认
+const aiSuggestion = ref(null)
+
+const region = buildings.find(b => b.id === route.query.region)
+
+async function load() {
+  loadError.value = ''
   try {
-    next = await api.post('/files/upload', form, {timeout: 30000})
-    const blob = await api.get('/files/' + next.id, {responseType:'blob'})
-    if (disposed) { discard(next.id); return }
-    const url = URL.createObjectURL(blob)
-    clearPhoto()
-    photo.value = {id:next.id, url}
+    const item = await api.get('/items/' + editing)
+    if (item.ownerId !== actor.value || item.status !== 'OPEN') {
+      throw Error('仅发布人可编辑寻找中的帖子。')
+    }
+
+    record.value = item
+    const source = previewEdit(item)
+
+    for (const k in blank) draft[k] = source[k] ?? blank[k]
+
+    const tag = draft.description.match(/^【([^】]+)】/)
+    const point = findPlace(tag?.[1])
+
+    if (point) {
+      draft.building = point.name
+      draft.locationId = point.locationId
+      draft.description = draft.description.slice(tag[0].length)
+    }
   } catch (e) {
-    if (next) discard(next.id)
-    photoError.value = e.message + (photo.value ? '，已保留原图' : '，可继续无图发布')
-  } finally { uploading.value = false }
+    loadError.value = e.message
+  }
 }
 
+if (editing) load()
+else try {
+  const saved = JSON.parse(sessionStorage.getItem(key))
+  if (saved && typeof saved.description === 'string') {
+    for (const field of Object.keys(blank)) {
+      if (typeof saved[field] === typeof blank[field]) {
+        draft[field] = saved[field]
+      }
+    }
+    notice.value = '已恢复本次会话的草稿'
+  }
+} catch {
+  notice.value = '无法读取草稿，仍可正常发布'
+}
+
+if (findPlace(draft.building)?.group === '食堂') {
+  draft.locationId = 2
+}
+
+const prefix = computed(() => draft.building ? '【' + draft.building + '】' : '')
+const remaining = computed(() => 300 - prefix.value.length)
+
+watch(draft, () => {
+  if (editing) return
+
+  try {
+    sessionStorage.setItem(key, JSON.stringify(draft))
+    notice.value = '文字草稿已保存到当前标签页'
+  } catch {
+    notice.value = '草稿未保存，请勿关闭页面'
+  }
+}, { flush: 'sync' })
+
+if (region && !editing) {
+  draft.locationId = region.locationId
+  draft.building = region.name
+  router.replace('/publish')
+}
+
+// 接收 AI 识别结果，只暂存，不直接修改表单
+function suggest(fields) {
+  aiSuggestion.value = fields
+}
+
+// 用户确认后，将 AI 结果填入发布表单
+function applySuggestion() {
+  if (!aiSuggestion.value) return
+
+  const {
+    title,
+    color,
+    description,
+    categoryId
+  } = aiSuggestion.value
+
+  Object.assign(draft, {
+    ...(title != null ? { title } : {}),
+    ...(color != null ? { color } : {}),
+    ...(description != null ? { description } : {}),
+    ...(categoryId != null ? { categoryId } : {})
+  })
+
+  aiSuggestion.value = null
+}
+
+// 忽略当前 AI 识别结果
+function dismissSuggestion() {
+  aiSuggestion.value = null
+}
+
+async function reset() {
+  if (!await confirm.value.ask('清空当前身份的文字草稿和预览图片？')) return
+
+  Object.assign(draft, blank)
+  aiSuggestion.value = null
+  photoKey.value++
+  sessionStorage.removeItem(key)
+  error.value = notice.value = ''
+}
+
+let alive = true
 onBeforeUnmount(() => {
-  disposed = true
-  if (!photo.value) return
-  URL.revokeObjectURL(photo.value.url)
-  if (!busy.value) discard(photo.value.id)
+  alive = false
 })
 
 async function submit() {
-  if (busy.value || uploading.value) return
+  if (busy.value || photoBusy.value) return
+
+  error.value = ''
+
+  if (!draft.title || !draft.color || !draft.description) {
+    error.value = '标题、颜色和公开描述不能只填写空格。'
+    return
+  }
+
+  if (draft.description.length > remaining.value) {
+    error.value = '公开描述过长，请缩短后再发布。'
+    return
+  }
+
   busy.value = true
+
   try {
-    const item = await api.post('/items',{...draft, imageId:photo.value?.id})
-    ElMessage.success('已发布')
-    await router.push('/items/'+item.id)
-  } catch(e) { error.value = e.message }
-  finally { busy.value = false }
+    const {
+      kind,
+      title,
+      categoryId,
+      locationId,
+      color,
+      eventDate,
+      description
+    } = draft
+
+    const fields = {
+      title,
+      categoryId,
+      locationId,
+      color,
+      eventDate,
+      description: prefix.value + description
+    }
+
+    if (editing) {
+      if (!await confirm.value.ask(
+        demo.value ? '仅在当前标签页预览修改，后端记录不变。' : '保存对这条发布的修改？',
+        '保存修改'
+      )) return
+
+      await saveEdit(record.value, fields)
+
+      if (alive) await router.replace('/items/' + editing)
+      return
+    }
+
+    const imageId = photo.value?.imageId
+
+    const item = await api.post('/items', {
+      kind,
+      ...fields,
+      ...(imageId ? { imageId } : {})
+    })
+
+    photo.value?.attached()
+    sessionStorage.removeItem(key)
+
+    if (alive) await router.replace('/items/' + item.id)
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    busy.value = false
+  }
 }
 </script>
+
 <template>
-  <form class="panel stack" @submit.prevent="submit">
+  <ConfirmDialog ref="confirm" />
+
+  <AsyncState
+    v-if="editing && !record"
+    :loading="!loadError"
+    :error="loadError"
+    @retry="load"
+  />
+
+  <form v-else class="panel stack" @submit.prevent="submit">
     <RouterLink to="/">← 信息广场</RouterLink>
-    <h2>发布一条信息</h2>
-    <label>类型<select v-model="draft.kind"><option value="LOST">寻物</option><option value="FOUND">招领</option></select></label>
-    <section class="photo-box" aria-label="物品图片">
-      <div class="photo-row">
-        <img v-if="photo" :src="photo.url" alt="物品图片预览">
-        <div class="stack">
-          <strong>物品图片 <small>选填 · 1 张</small></strong>
-          <small>JPG、PNG 或 WebP，最大 5 MB。选择后上传，发布后公开。请遮挡证件、面部、联系方式和认领特征。</small>
-          <input hidden ref="picker" type="file" aria-label="选择物品图片"
-            accept="image/jpeg,image/png,image/webp" @change="selectPhoto">
-          <div class="row">
-            <button type="button" class="row" :disabled="busy || uploading" @click="picker.click()">
-              <ImagePlus :size="17"/>{{uploading ? '上传中…' : photo ? '替换图片' : '选择图片'}}
-            </button>
-            <button type="button" v-if="photo" :disabled="busy || uploading" @click="clearPhoto">移除</button>
-          </div>
+
+    <div>
+      <h2>{{ editing ? '编辑发布' : '发布一条信息' }}</h2>
+      <small>发布人 · {{ displayName(actor) }}　{{ notice }}</small>
+    </div>
+
+    <fieldset class="stack" :disabled="busy">
+      <div class="pair">
+        <label>
+          类型
+          <Dropdown
+            label="类型"
+            :disabled="!!editing"
+            v-model="draft.kind"
+            :options="[
+              { id: 'LOST', name: '寻物' },
+              { id: 'FOUND', name: '招领' }
+            ]"
+          />
+        </label>
+
+        <label>
+          类别
+          <Dropdown
+            label="类别"
+            v-model="draft.categoryId"
+            :options="categories.slice(1).map((name, i) => ({ id: i + 1, name }))"
+          />
+        </label>
+      </div>
+
+      <label>
+        物品标题
+        <input
+          required
+          v-model.trim="draft.title"
+          maxlength="60"
+          placeholder="如 白色蓝牙耳机"
+        >
+      </label>
+
+      <PhotoPreview
+        v-if="!editing"
+        ref="photo"
+        :key="photoKey"
+        :locked="busy"
+        @busy="photoBusy = $event"
+        @suggest="suggest"
+      />
+
+      <!-- AI 识别结果展示区 -->
+      <div v-if="aiSuggestion" class="ai-suggestion stack">
+        <strong>AI 识别结果</strong>
+
+        <p v-if="aiSuggestion.title">
+          物品标题：{{ aiSuggestion.title }}
+        </p>
+
+        <p v-if="aiSuggestion.color">
+          颜色：{{ aiSuggestion.color }}
+        </p>
+
+        <p v-if="aiSuggestion.description">
+          描述：{{ aiSuggestion.description }}
+        </p>
+
+        <p v-if="aiSuggestion.categoryId != null">
+          类别：{{ categories[aiSuggestion.categoryId] || '未识别' }}
+        </p>
+
+        <small>请核对识别结果，确认后才会填入发布表单。</small>
+
+        <div class="row">
+          <button type="button" @click="applySuggestion">
+            确认并填入表单
+          </button>
+
+          <button type="button" @click="dismissSuggestion">
+            忽略结果
+          </button>
         </div>
       </div>
-      <p v-if="photoError" role="alert">{{photoError}}</p>
-    </section>
-    <label>物品标题<input required v-model.trim="draft.title" maxlength="60" placeholder="如 白色蓝牙耳机"></label>
-    <label>类别<select v-model="draft.categoryId"><option v-for="(v,i) in categories.slice(1)" :key="v" :value="i+1">{{v}}</option></select></label>
-    <label>地点<select v-model="draft.locationId"><option v-for="(v,i) in locations.slice(1)" :key="v" :value="i+1">{{v}}</option></select></label>
-    <label>颜色<input required v-model.trim="draft.color" maxlength="20"></label>
-    <label>丢失或拾取日期<input required type="date" v-model="draft.eventDate" :max="today"></label>
-    <label>公开描述<textarea required v-model.trim="draft.description" maxlength="300" placeholder="保留一处特征供核对，勿填写联系方式或证件号"></textarea></label>
-    <p role="alert" v-if="error">{{error}}</p>
-    <button class="btn" :disabled="busy || uploading">发布并查看匹配</button>
+
+      <small v-else-if="editing">
+        编辑时保留原图和发布类型。{{ demo ? '当前为本地编辑预览，仅本标签页可见。' : '' }}
+      </small>
+
+      <div class="pair">
+        <label>
+          颜色
+          <input
+            required
+            v-model.trim="draft.color"
+            maxlength="20"
+            placeholder="如 白色"
+          >
+        </label>
+
+        <label>
+          丢失或拾取日期
+          <input
+            required
+            type="date"
+            v-model="draft.eventDate"
+            :max="today"
+          >
+        </label>
+      </div>
+
+      <CampusPicker
+        v-model="draft.locationId"
+        v-model:building="draft.building"
+      />
+
+      <label>
+        公开描述
+        <textarea
+          required
+          v-model.trim="draft.description"
+          :maxlength="remaining"
+          placeholder="补充具体位置和外观，保留一处特征供核对。请勿填写联系方式或证件号。"
+        ></textarea>
+      </label>
+
+      <small>
+        {{ draft.description.length }} / {{ remaining }} 字 · 公开内容请勿包含个人隐私
+      </small>
+    </fieldset>
+
+    <p role="alert" v-if="error">{{ error }}</p>
+
+    <div class="row">
+      <RouterLink v-if="editing" :to="'/items/' + editing">
+        取消编辑
+      </RouterLink>
+
+      <button
+        v-else
+        type="button"
+        :disabled="busy"
+        @click="reset"
+      >
+        清空草稿
+      </button>
+
+      <button
+        class="btn"
+        :disabled="busy || photoBusy"
+      >
+        {{ busy ? '正在提交…' : editing ? (demo ? '保存本地预览' : '保存修改') : '发布并查看匹配' }}
+      </button>
+    </div>
   </form>
 </template>
+
 <style scoped>
-.photo-box { background:#f4f9f7; border:1px dashed #acd0c3; border-radius:14px; padding:16px }
-.photo-row { display:flex; gap:16px; align-items:center }
-.photo-row .stack { gap:8px; min-width:0 }
-.photo-row img { width:140px; height:140px; object-fit:contain; background:white; border-radius:10px }
-.photo-box p { margin-top:8px }
-@media(max-width:560px) {
-  .photo-row { flex-direction:column }
-  .photo-row img { width:100%; height:180px }
+fieldset {
+  min-width: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.btn {
+  flex: 1;
+}
+
+.ai-suggestion {
+  padding: 12px;
+  border: 1px solid #d8d8d8;
+  border-radius: 8px;
+  background: #f8f9fa;
+}
+
+.ai-suggestion p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

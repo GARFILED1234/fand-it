@@ -1,54 +1,26 @@
 import { test, expect } from '@playwright/test'
 
-async function signIn(page, name, register = true) {
-  if (register) await page.getByRole('button',{name:'注册新账号'}).click()
-  await page.getByLabel('用户名').fill(name)
-  await page.getByLabel('密码').fill('test-only-12345')
-  await page.getByRole('button',{name:register ? '注册并登录' : '登录账号'}).click()
-  await expect(page.getByRole('button',{name:'退出'})).toBeVisible()
-}
-
-test('游客浏览、注册、登录恢复、两人认领归还与通知', async ({page}) => {
+test('核对候选、申请、切换拾取者、归还与通知', async ({page}) => {
   await page.goto('/')
   await page.getByText('白色无线耳机',{exact:true}).click()
   await page.getByText(/白色耳机盒.*100 分/).click()
-  await expect(page.getByText('登录后认领')).toBeVisible()
-  await page.getByRole('link',{name:'发布'}).click()
-  await signIn(page,'finder')
-  await page.getByLabel('类型').selectOption('FOUND')
-  await page.getByLabel('物品标题').fill('测试耳机盒')
-  await page.getByLabel('颜色').fill('白色')
-  await page.getByLabel('公开描述').fill('图书馆')
-  await page.getByRole('button',{name:'发布并查看匹配'}).click()
-  await expect(page.getByRole('heading',{name:'测试耳机盒'})).toBeVisible()
-  const detail = page.url()
-  await page.getByRole('button',{name:'退出'}).click()
-  await expect(page.getByRole('button',{name:'登录',exact:true})).toBeVisible()
-  await page.goto(detail)
-  await page.getByText('登录后认领').click()
-  await signIn(page,'seeker')
-  await page.reload()
   await page.getByLabel('认领证明').fill('海星')
   await page.getByRole('button',{name:'提交认领申请'}).click()
   await expect(page.getByText(/申请人.*海星/)).toBeVisible()
-  await page.getByRole('button',{name:'退出'}).click()
-  await page.getByRole('button',{name:'登录',exact:true}).click()
-  await signIn(page,'finder',false)
-  await page.goto(detail)
+  await page.getByRole('combobox',{name:'演示身份',exact:true}).click()
+  await page.getByRole('option',{name:'演示 · 小周',exact:true}).click()
   await page.getByRole('button',{name:'通过'}).click()
   await page.getByRole('button',{name:'确认已线下归还'}).click()
   await expect(page.getByText('招领 · 已归还')).toBeVisible()
-  await page.getByRole('button',{name:'退出'}).click()
-  await page.getByRole('button',{name:'登录',exact:true}).click()
-  await signIn(page,'seeker',false)
+  await page.getByRole('combobox',{name:'演示身份',exact:true}).click()
+  await page.getByRole('option',{name:'演示 · 小林',exact:true}).click()
   await page.getByRole('link',{name:'消息'}).click()
-  await expect(page.getByText(/测试耳机盒.*已归还/)).toBeVisible()
+  await expect(page.getByText(/白色耳机盒.*已归还/)).toBeVisible()
 })
 
 test('窄屏发布与检索', async ({page}) => {
   await page.setViewportSize({width:375,height:760})
   await page.goto('/publish')
-  await signIn(page,'mobile')
   await page.getByLabel('物品标题').fill('橙色读卡器')
   await page.getByLabel('颜色').fill('橙色')
   await page.getByLabel('公开描述').fill('图书馆阅览室')
@@ -59,52 +31,4 @@ test('窄屏发布与检索', async ({page}) => {
   await page.getByRole('button',{name:'搜索'}).click()
   await expect(page.locator('.tile')).toHaveCount(1)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
-})
-
-test('上传失败保留文字、替换与移除、发布后游客可看照片', async ({page}) => {
-  await page.setViewportSize({width:375,height:760})
-  await page.goto('/publish')
-  await signIn(page,'photo_user')
-  const title = page.getByLabel('物品标题')
-  await title.fill('有照片的水杯')
-  const picker = page.getByLabel('选择物品图片')
-  const preview = page.getByRole('img',{name:'物品图片预览'})
-  await picker.setInputFiles({name:'broken.png', mimeType:'image/png',buffer:Buffer.from('invalid')})
-  await expect(page.getByRole('alert')).toContainText('无图发布')
-  await expect(title).toHaveValue('有照片的水杯')
-
-  async function select(format) {
-    const data = await page.evaluate(type => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 96
-      canvas.height = 64
-      canvas.getContext('2d').fillRect(12,12,32,32)
-      return canvas.toDataURL('image/'+type).split(',')[1]
-    },format)
-    const uploaded = page.waitForResponse(r => r.url().endsWith('/files/upload'))
-    await picker.setInputFiles({name:'photo.'+format,mimeType:'image/'+format,buffer:Buffer.from(data,'base64')})
-    const response = await uploaded
-    expect(response.status()).toBe(201)
-    await expect(page.getByText('替换图片')).toBeEnabled()
-    await expect(preview).toHaveJSProperty('naturalWidth',96)
-    return (await response.json()).id
-  }
-  const first = await select('webp')
-  const deleted = page.waitForResponse(r => r.request().method()==='DELETE' && r.url().endsWith(first))
-  await select('jpeg')
-  expect((await deleted).status()).toBe(204)
-  await page.getByRole('button',{name:'移除'}).click()
-  await expect(preview).toHaveCount(0)
-  await select('png')
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
-  await page.getByLabel('颜色').fill('白色')
-  await page.getByLabel('公开描述').fill('有杯盖')
-  await page.getByRole('button',{name:'发布并查看匹配'}).click()
-  const image = page.getByRole('img',{name:'有照片的水杯'})
-  await expect(image).toHaveJSProperty('naturalWidth',96)
-  const detail = page.url()
-  await page.getByRole('button',{name:'退出'}).click()
-  await expect(page.locator('.tile img[alt="有照片的水杯"]')).toHaveJSProperty('naturalWidth',96)
-  await page.goto(detail)
-  await expect(image).toHaveJSProperty('naturalWidth',96)
 })
