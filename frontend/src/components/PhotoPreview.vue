@@ -2,7 +2,7 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
 import { ImagePlus, X } from 'lucide-vue-next'
-import { api, demo } from '../api'
+import { api } from '../api'
 import { categories } from '../catalog'
 
 const emit = defineEmits(['suggest', 'busy'])
@@ -15,8 +15,6 @@ const drag = ref(false)
 
 const disabled = defineProps({ locked: Boolean })
 
-// Demo 模式只影响 AI 识别方式，不再影响图片上传。
-const mock = demo.value
 
 function discard(id) {
   if (id) {
@@ -204,12 +202,9 @@ async function choose(e) {
 async function recognize() {
   if (reading.value || uploading.value) return
 
-  if (
-    !mock
-    && !window.confirm(
-      '同意将这张图片发送给 DeepSeek 进行识别吗？图片只用于生成可编辑建议。'
-    )
-  ) {
+  if (!window.confirm(
+    '同意将这张图片发送给 DeepSeek 进行识别吗？图片只用于生成可编辑建议。'
+  )) {
     return
   }
 
@@ -222,53 +217,33 @@ async function recognize() {
   emit('busy', true)
 
   try {
-    let result
+    if (!remote.value) {
+      throw Error('请先完成图片上传')
+    }
 
-    if (mock) {
+    const response = await api.post(
+      '/ai/suggestions',
+      {
+        imageId: remote.value,
+        consent: true
+      },
+      { timeout: 12000 }
+    )
 
-      await new Promise(done => setTimeout(done, 550))
-
-      result = {
-        title: (suggestion.value || '') + '随身物品',
-        color: suggestion.value,
-        categoryId: 5,
-        description: '请补充外观特征和具体位置。'
-      }
-
-    } else {
-
-      if (!remote.value) {
-        throw Error('请先完成图片上传')
-      }
-
-      const response = await api.post(
-        '/ai/suggestions',
-        {
-          imageId: remote.value,
-          consent: true
-        },
-        { timeout: 60000 }
-      )
-
-      if (!response.available || !response.suggestion) {
-        throw Error('识别暂不可用')
-      }
-
-      result = response.suggestion
+    if (!response.available || !response.suggestion) {
+      throw Error('识别暂不可用')
     }
 
     if (id !== version) return
 
+    const result = response.suggestion
     const fields = {}
 
-    for (
-      const [key, max]
-      of Object.entries({
+    for (const [key, max] of Object.entries({
       title: 60,
       color: 20,
       description: 300
-    })
-      ) {
+    })) {
       if (
         typeof result[key] === 'string'
         && result[key].trim()
@@ -286,19 +261,19 @@ async function recognize() {
     }
 
     if (!Object.keys(fields).length) {
-      throw Error()
+      throw Error('没有可用的识别字段')
     }
 
     advice.value = fields
 
-  } catch {
-
+  } catch (e) {
     if (id === version) {
-      error.value = '未取得识别结果，可重试或手动填写。'
+      error.value = e.code === 'ECONNABORTED'
+        ? 'AI 识别超过 12 秒，请稍后重试或手动填写。'
+        : '未取得识别结果，可重试或手动填写。'
     }
 
   } finally {
-
     if (id === version) {
       reading.value = false
       emit('busy', false)
@@ -336,11 +311,7 @@ async function recognize() {
       </label>
 
       <small>
-        支持拖放 JPG、PNG，最大 5 MB。
-        {{ demo
-        ? '演示模式：图片上传保存，AI 识别使用本地模拟。'
-        : '选择后上传，请遮挡个人信息。'
-        }}
+        支持拖放 JPG、PNG，最大 5 MB。选择后上传，请遮挡个人信息。
       </small>
 
       <small
@@ -365,13 +336,7 @@ async function recognize() {
           class="spin"
         ></span>
 
-        {{
-          reading
-            ? '识别中…'
-            : mock
-              ? 'AI 识别演示'
-              : 'AI 识别'
-        }}
+        {{ reading ? '识别中…' : 'AI 识别' }}
       </button>
 
       <button
@@ -405,7 +370,7 @@ async function recognize() {
     class="note"
   >
     <b>
-      {{ mock ? '演示建议 · 未调用模型' : '识别建议' }}
+      识别建议
     </b>
 
     <p

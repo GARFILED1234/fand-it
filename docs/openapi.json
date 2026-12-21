@@ -332,6 +332,219 @@
           }
         }
       }
+    },
+    "/files/upload": {
+      "post": {
+        "summary": "??????",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "JPG ? PNG ????? 5 MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "???????????",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "???????????"
+          },
+          "default": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/suggestions": {
+      "post": {
+        "summary": "?????????????",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSuggestionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "?????????????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSuggestionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/{id}/read": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      ],
+      "put": {
+        "summary": "???????????????",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "??????"
+          },
+          "default": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my/claims": {
+      "get": {
+        "summary": "???????????",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true ????????????????"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimTask"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "????",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -493,7 +706,9 @@
         "required": [
           "id",
           "itemId",
-          "body"
+          "body",
+          "read",
+          "time"
         ],
         "properties": {
           "id": {
@@ -506,6 +721,13 @@
           },
           "body": {
             "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "time": {
+            "type": "string",
+            "description": "????????? Timestamp.toString() ??"
           }
         }
       },
@@ -610,6 +832,118 @@
           },
           "matcher": {
             "type": "string"
+          }
+        }
+      },
+      "UploadResponse": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AiSuggestionRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "consent"
+        ],
+        "properties": {
+          "imageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "?????????????????"
+          }
+        }
+      },
+      "FeatureSuggestion": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "nullable": true
+          }
+        }
+      },
+      "AiSuggestionResponse": {
+        "type": "object",
+        "required": [
+          "available",
+          "suggestion",
+          "message"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "suggestion": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeatureSuggestion"
+              }
+            ],
+            "nullable": true
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ClaimTask": {
+        "type": "object",
+        "required": [
+          "id",
+          "itemId",
+          "title",
+          "status",
+          "time"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "itemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "description": "????????? Timestamp.toString() ??"
           }
         }
       }

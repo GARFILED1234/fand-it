@@ -5,6 +5,7 @@ test('账号服务注册、修改资料、带图发布、改密和退出',async(
   const password='DemoOnly_1234'
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  page.on('dialog',dialog=>dialog.accept())
   await page.goto('/register')
   await expect(page.getByLabel('用户名')).toBeVisible()
   await page.screenshot({path:info.outputPath('registration.png'),fullPage:true})
@@ -37,11 +38,19 @@ test('账号服务注册、修改资料、带图发布、改密和退出',async(
   expect((await deleted).ok()).toBeTruthy()
   await upload.setInputFiles('public/campus-map.jpg')
   await expect(page.getByText(/已上传/)).toBeVisible({timeout:12000})
-  if(process.env.VITE_AI_PATH==='/test-suggestions'){
-    await page.route('**/api/test-suggestions',r=>r.abort(),{times:1})
+  if(process.env.FANDIT_TEST_AI==='true'){
+    await page.route('**/api/ai/suggestions',route=>route.abort(),{times:1})
     await page.getByText('AI 识别',{exact:true}).click()
     await expect(page.getByRole('alert')).toContainText('手动填写')
-    await page.route('**/api/test-suggestions',r=>r.fulfill({json:{title:'纸质地图',color:'绿色',categoryId:3}}))
+    await page.route('**/api/ai/suggestions',route=>route.fulfill({
+      status:200,
+      contentType:'application/json',
+      body:JSON.stringify({
+        available:true,
+        suggestion:{title:'纸质地图',color:'绿色',categoryId:3,description:'校园导览图'},
+        message:'识别完成，请核对并自行编辑'
+      })
+    }))
     await page.getByText('AI 识别',{exact:true}).click()
     await page.getByText('全部采纳').click()
     await expect(page.getByLabel('物品标题')).toHaveValue('纸质地图')

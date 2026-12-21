@@ -26,7 +26,7 @@ api.interceptors.response.use(response=>response.data,err=>{
   if(status===401 && store.getItem(key) && err.config?.headers.Authorization==='Bearer '+store.getItem(key))
     clearSession('登录已过期，请重新登录。')
   const message=err.response?.data?.message || ({401:'用户名或密码不正确',403:'当前账号没有操作权限',404:'未找到记录或接口',409:'状态已变化，请刷新后重试'}[status]) || '服务暂时不可用，请检查后端是否启动。'
-  return Promise.reject(Object.assign(new Error(message),{status}))
+  return Promise.reject(Object.assign(new Error(message),{status,code:err.code}))
 })
 
 export function switchDemo(id){
