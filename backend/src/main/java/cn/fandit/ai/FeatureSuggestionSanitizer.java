@@ -1,10 +1,10 @@
+
 package cn.fandit.ai;
 
 import java.util.Optional;
 
 /**
- * Normalizes untrusted model output before it can be shown as a user-editable suggestion.
- * This class does not publish an item and does not make any claim about item ownership.
+ * 清理 AI 返回的内容，避免未经校验的结果进入发布表单。
  */
 public final class FeatureSuggestionSanitizer {
     private static final int TITLE_MAX = 60;
@@ -22,10 +22,15 @@ public final class FeatureSuggestionSanitizer {
         String title = clean(raw.title(), TITLE_MAX);
         String color = clean(raw.color(), COLOR_MAX);
         String description = clean(raw.description(), DESCRIPTION_MAX);
-        Integer categoryId = raw.categoryId() != null && raw.categoryId() > 0
+
+        // 项目分类编号仅允许 1 到 5。
+        Integer categoryId = raw.categoryId() != null
+                && raw.categoryId() >= 1
+                && raw.categoryId() <= 5
                 ? raw.categoryId() : null;
 
-        if (title == null && color == null && description == null && categoryId == null) {
+        if (title == null && color == null
+                && description == null && categoryId == null) {
             return Optional.empty();
         }
 
@@ -38,7 +43,7 @@ public final class FeatureSuggestionSanitizer {
             return null;
         }
 
-        // Remove control characters; retain ordinary spaces and line breaks.
+        // 删除控制字符，保留普通空格和换行。
         String normalized = value
                 .replaceAll("[\\p{Cntrl}&&[^\\n\\t]]", "")
                 .trim()
@@ -47,9 +52,11 @@ public final class FeatureSuggestionSanitizer {
         if (normalized.isEmpty()) {
             return null;
         }
+
         if (normalized.length() > maxLength) {
             normalized = normalized.substring(0, maxLength).trim();
         }
+
         return normalized.isEmpty() ? null : normalized;
     }
 }

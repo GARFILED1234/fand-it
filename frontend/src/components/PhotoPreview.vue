@@ -128,8 +128,10 @@ async function choose(e) {
         timeout: 30000
       })
 
-      if (id !== version) return discard(result.data.id)
-      remote.value = result.data.id
+      if (id !== version) return discard(result.id)
+
+      // api.js 已经解包响应，直接读取 id
+      remote.value = result.id
     }
   } catch (e) {
     if (id === version) {
@@ -184,8 +186,12 @@ async function recognize() {
         timeout: 60000
       })
 
-      // E1 后端直接返回识别结果，不是 available/suggestion 包装结构
-      result = response.data
+      // 读取后端的 SuggestionResponse 包装结构
+      if (!response.available || !response.suggestion) {
+        throw Error(response.message || '识别暂不可用')
+      }
+
+      result = response.suggestion
     }
 
     if (id !== version) return
