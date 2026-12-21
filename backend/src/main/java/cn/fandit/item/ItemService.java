@@ -1,8 +1,8 @@
 package cn.fandit.item;
 
 import cn.fandit.file.ImageService;
+import cn.fandit.match.MatchAlerts;
 import cn.fandit.user.DemoIdentity;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,25 +16,27 @@ public class ItemService {
     private final ItemMapper items;
     private final DemoIdentity actor;
     private final ImageService images;
+    private final MatchAlerts matchAlerts;
 
     public ItemService(
-            ItemMapper items,
-            DemoIdentity actor,
-            ImageService images
+        ItemMapper items,
+        DemoIdentity actor,
+        ImageService images,
+        MatchAlerts matchAlerts
     ) {
         this.items = items;
         this.actor = actor;
         this.images = images;
+        this.matchAlerts = matchAlerts;
     }
 
     public Item get(long id) {
-
         Item item = items.one(id);
 
         if (item == null) {
             throw new ResponseStatusException(
-                    NOT_FOUND,
-                    "物品不存在"
+                NOT_FOUND,
+                "物品不存在"
             );
         }
 
@@ -42,15 +44,14 @@ public class ItemService {
     }
 
     /**
-     * 创建物品并绑定可选图片。
-     * 物品创建和图片绑定共享同一事务。
+     * 创建物品、绑定图片和匹配通知共享同一事务。
      */
     @Transactional
     public Item create(ItemDraft draft) {
 
         ItemInsert command = new ItemInsert(
-                actor.id(),
-                draft
+            actor.id(),
+            draft
         );
 
         int inserted = items.insert(command);
@@ -59,8 +60,8 @@ public class ItemService {
                 || command.getId() == null
                 || command.getId() <= 0) {
             throw new ResponseStatusException(
-                    INTERNAL_SERVER_ERROR,
-                    "物品创建失败"
+                INTERNAL_SERVER_ERROR,
+                "物品创建失败"
             );
         }
 
@@ -68,11 +69,16 @@ public class ItemService {
 
         if (draft.imageId() != null) {
             images.bindOwn(
-                    draft.imageId(),
-                    itemId
+                draft.imageId(),
+                itemId
             );
         }
 
-        return get(itemId);
+        Item created = get(itemId);
+
+        // 发布成功后检查候选并通知双方
+        matchAlerts.notifyOwners(created);
+
+        return created;
     }
 }
